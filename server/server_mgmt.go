@@ -1621,6 +1621,9 @@ func walkSkillFiles(root string) ([]string, error) {
 		if relErr != nil || rel == "." {
 			return nil
 		}
+		// Normalize to '/' so the frontend can round-trip these paths back through
+		// skillRelPath (which only accepts '/'), even on Windows.
+		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
 			entries = append(entries, rel+"/")
 		} else {
