@@ -11,8 +11,11 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get("artex_token")?.value;
   const isAuthPage = AUTH_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+  // 공개 랜딩페이지와 설치 파일은 로그인 없이 열려야 한다. 그 외 화면은 인증이 필요하다.
+  const isPublic = pathname === "/" || pathname === "/downloads" || pathname.startsWith("/downloads/");
+
   // 未登录 → 跳转登录页
-  if (!token && !isAuthPage) {
+  if (!token && !isAuthPage && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
