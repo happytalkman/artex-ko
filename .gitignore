@@ -85,3 +85,8 @@ secrets.env
 /artex.err.log
 
 web/build.log
+
+# 로컬 자격 증명·백업 바이너리(커밋 금지)
+admin-password.txt
+artex-prev-ko.exe
+*.prev*.exe
