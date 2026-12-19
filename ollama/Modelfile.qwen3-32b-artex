@@ -1,0 +1,8 @@
+# ARTEX 전용 로컬 모델 정의
+# qwen3:32b 가중치를 그대로 쓰고 컨텍스트 길이만 32K 로 고정합니다.
+# OpenAI 호환 API(/v1)로는 요청마다 num_ctx 를 바꿀 수 없어서, 모델 쪽에 박아 둡니다.
+# ARTEX LLM 프로필의 context_window_k 도 같은 값(32)으로 맞춰야 압축 시점이 맞습니다.
+#
+# 생성:  ollama create qwen3-32b-artex -f ollama/Modelfile.qwen3-32b-artex
+FROM qwen3:32b
+PARAMETER num_ctx 32768

@@ -83,6 +83,9 @@ secrets.env
 # artex.exe 를 포그라운드로 띄울 때 리다이렉트한 런타임 로그
 /artex.out.log
 /artex.err.log
+# 유닉스판 실행 로그·직전 빌드 백업(로컬 실행 산출물, 커밋 금지)
+/artex.log
+/artex.prev
 
 web/build.log
 
