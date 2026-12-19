@@ -1097,6 +1097,13 @@ CREATE TABLE IF NOT EXISTS findings (
     status      TEXT NOT NULL DEFAULT 'pending',
     -- 漏洞详细报告(Markdown)；默认空,仅详情页读取/展示,不进列表接口以免 payload 膨胀。
     report      TEXT NOT NULL DEFAULT '',
+    -- 독립 검증 상태(발견 검증 에이전트). unverified(기본) / verified(양성재현+음성대조로 확증) /
+    -- false_positive(판별 증거로 반증된 오탐). 处置状态(status)와 별개: status 는 사람의 처리
+    -- 라이프사이클, verification_status 는 "이 발견이 실제인가"의 기계 판정. CHECK 없이 server/db
+    -- 화이트리스트(ValidVerificationStatus)로 검증. 设计移植自 Decepticon(Apache-2.0)。
+    verification_status    TEXT NOT NULL DEFAULT 'unverified',
+    verification_rationale TEXT NOT NULL DEFAULT '',
+    verified_at TIMESTAMPTZ,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pending';
@@ -1144,6 +1151,10 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS evidence_version BIGINT NOT NULL D
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS report_evidence_version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_vector TEXT NOT NULL DEFAULT '';
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_score NUMERIC(4,1) NOT NULL DEFAULT 0;
+-- 발견 검증(finding_verifier) 상태·근거·시각 补旧库。존량 발견은 unverified 기본값으로 원행위 유지.
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS verification_status    TEXT NOT NULL DEFAULT 'unverified';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS verification_rationale TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
 
 -- LLM 사용량 원장. db/llm_usage.go 의 EnsureLLMUsageTable 과 같은 정의이며,
 -- 아래 인덱스가 새 데이터베이스에서도 적용되도록 스키마에 함께 둔다.

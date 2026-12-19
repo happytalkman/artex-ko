@@ -83,8 +83,16 @@ func findingWorkflowTools(agentKey string, tools []actool.CoreTool) ([]actool.Co
 	if has["report_finding"] {
 		guidance += findingCVSSGuidance
 	}
+	// 发现验证(finding_verifier)：有 record_finding_verification 时提示在上报后独立裁定。
+	if has["record_finding_verification"] {
+		guidance += findingVerificationGuidance
+	}
 	return out, guidance
 }
+
+// findingVerificationGuidance 은 record_finding_verification 를 쥔 에이전트에게 발견을
+// 독립 검증하도록 안내한다. 设计移植自 Decepticon finding_verifier(Apache-2.0)。
+const findingVerificationGuidance = "\n\n**发现验证（finding_verifier）**：登记漏洞后，用 record_finding_verification 对其做一次独立裁定，别把先前结论当证据。做法：复现最小化的在范围内【阳性证明】，再做一个对等的【阴性对照】（针对最可能的良性解释，而不是随意输入）；阳性可观测且能与对照区分，才算 verified；二者都成立说明判据不具区分性，二者都跑不通则 unverified。被区分性证据反驳才是 false_positive（不是“没测到”或策略排除）。rationale 写清机理、阳性/对照结果、证据路径、改变的假设与未决限制，推翻先前结论要显式说明。finding_id 取自 report_finding 返回 JSON 的 finding_id（不是第一行节点号）。只裁定本任务登记的漏洞，不扩大测试范围、不为提severity执行破坏性收尾。无法在当前环境复现不等于不存在——证据不足时用 unverified，与 false_positive 区分开。"
 
 func stripTrafficParameters(schema map[string]any) {
 	props, _ := schema["properties"].(map[string]any)

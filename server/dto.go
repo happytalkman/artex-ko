@@ -318,6 +318,10 @@ type FindingDTO struct {
 	Summary   string `json:"summary"`
 	Evidence  string `json:"evidence"`
 	Report    string `json:"report,omitempty"` // 详细报告(Markdown);仅详情接口返回,列表为空
+	// 발견 검증(finding_verifier) 결과. VerificationStatus: unverified|verified|false_positive.
+	VerificationStatus    string `json:"verification_status"`
+	VerificationRationale string `json:"verification_rationale,omitempty"`
+	VerifiedAt            string `json:"verified_at,omitempty"`
 
 	IntentID        string            `json:"intent_id,omitempty"`
 	ParamID         string            `json:"param_id,omitempty"`
@@ -456,6 +460,14 @@ func findingFromDB(f *db.DBFinding, assets map[int64]*db.Asset) FindingDTO {
 		Evidence:  f.Evidence,
 		Report:    f.Report,
 		TS:        rfc3339(f.CreatedAt),
+	}
+	d.VerificationStatus = f.VerificationStatus
+	if d.VerificationStatus == "" {
+		d.VerificationStatus = db.VerifyUnverified
+	}
+	d.VerificationRationale = f.VerificationRationale
+	if f.VerifiedAt != nil {
+		d.VerifiedAt = rfc3339(*f.VerifiedAt)
 	}
 	d.Assets = findingAssetDTOs(f.AssetIDs, assets)
 	if f.TaskID != nil {
