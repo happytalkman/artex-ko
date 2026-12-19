@@ -524,6 +524,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     timeout_seconds INTEGER NOT NULL DEFAULT 0,
     plan_heartbeat_seconds INTEGER NOT NULL DEFAULT 300,
     coverage_enabled BOOLEAN NOT NULL DEFAULT true,
+    roe            JSONB,
+    roe_confirmed  BOOLEAN NOT NULL DEFAULT false,
     pinned_at      TIMESTAMPTZ,
     first_run_at   TIMESTAMPTZ,
     deadline_at    TIMESTAMPTZ,
@@ -558,6 +560,13 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS active_llm_profile_id BIGINT REFERENCES llm_profiles(id) ON DELETE SET NULL;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS llm_chain_revision BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+-- 机器可读 RoE(交战规则)作用域门。roe = plan/roe.json 的 machine_enforcement 文档
+-- (JSONB;NULL=未提供 RoE,沿用旧行为);roe_confirmed=创建时运营者已确认归一后的作用域。
+-- 设计移植自 BitterSecurity/Decepticon(Apache-2.0),fail-closed:配置了 RoE 却未确认/
+-- in_scope 为空时拒绝作为门控目标。见 roe/roe.go。存量任务 roe=NULL、roe_confirmed=false,
+-- 保持原行为不变。
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS roe JSONB;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS roe_confirmed BOOLEAN NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS idx_tasks_category ON tasks(category_id, created_at DESC)
     WHERE deleted_at IS NULL AND category_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_tasks_pinned ON tasks(pinned_at DESC)

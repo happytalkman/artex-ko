@@ -156,6 +156,11 @@ type TaskCreateOptions struct {
 	CoverageEnabled *bool
 	// InterceptRules 是任务级资产拦截规则,创建时随任务在同一事务内写入 task_intercept_rules。
 	InterceptRules []TaskInterceptRuleInput
+	// ROE 是机器可读的交战规则(plan/roe.json 的完整文档 JSON);nil=未提供 RoE 门(沿用旧行为)。
+	// ROEConfirmed 表示创建时运营者已确认归一后的作用域。二者一并原子写入 tasks.roe / roe_confirmed。
+	// 设计移植自 BitterSecurity/Decepticon(Apache-2.0),见 roe/roe.go。
+	ROE          *string
+	ROEConfirmed bool
 }
 
 // CreateTaskWithOptions creates an exploration, task, direct source relations,
@@ -226,9 +231,9 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 		CoverageEnabled: coverageEnabled,
 	}
 	if err := tx.QueryRow(`
-INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled)
-VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9)
-RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
+INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled, roe, roe_confirmed)
+VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9,$10::jsonb,$11)
+RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled, opts.ROE, opts.ROEConfirmed).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
 		return nil, err
 	}
 	if err := insertTaskRelations(tx, t.ID, opts.SourceTaskIDs); err != nil {
@@ -413,6 +418,19 @@ RETURNING `+taskCols, id, patch.Name != nil, patch.Name, patch.Pinned))
 		return nil, err
 	}
 	return task, nil
+}
+
+// TaskROE returns the task's machine-readable RoE document (plan/roe.json JSON,
+// empty when none was supplied) and whether the operator confirmed its scope.
+// Used by the attack-routine entry (seed) to gate targets fail-closed. Read
+// outside the task-load scan path so adding RoE did not touch every task query.
+func (d *DB) TaskROE(id int64) (doc string, confirmed bool, err error) {
+	err = d.QueryRow(`SELECT COALESCE(roe::text,''), COALESCE(roe_confirmed,false)
+FROM tasks WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&doc, &confirmed)
+	if err == sql.ErrNoRows {
+		return "", false, nil
+	}
+	return doc, confirmed, err
 }
 
 // GetTask returns one alive task (nil if not found/deleted).

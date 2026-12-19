@@ -28,6 +28,7 @@ import (
 	"github.com/Autumn-27/artex/llmrec"
 	"github.com/Autumn-27/artex/notify"
 	"github.com/Autumn-27/artex/report"
+	"github.com/Autumn-27/artex/roe"
 	"github.com/Autumn-27/artex/traffic"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
@@ -869,6 +870,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/exploration/findings/stats", s.findingStats)
 	mux.HandleFunc("GET /api/exploration/findings/export", s.findingsExport)
 	s.registerFindingTraffic(mux)
+	s.registerROE(mux)
 	mux.HandleFunc("GET /api/exploration/findings/{id}", s.getFinding)
 	mux.HandleFunc("GET /api/exploration/findings/{id}/lineage", s.findingLineage)
 	mux.HandleFunc("POST /api/exploration/findings/{id}/deepen", s.deepenFinding)
@@ -1590,6 +1592,11 @@ type createTaskReq struct {
 	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`  // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
 	// InterceptRules 任务级资产拦截/允许规则(创建时录入,存 task_intercept_rules,不进全局表)。
 	InterceptRules []taskInterceptRuleReq `json:"intercept_rules,omitempty"`
+	// ROE 机器可读交战规则(plan/roe.json 的 machine_enforcement 文档)。省略/null=不启用 RoE 门,
+	// 沿用旧行为。提供时执行 fail-closed 门:in_scope 必须非空,且运营者须先确认归一作用域
+	// (roe_confirmed=true)——未确认则返回 409 + 归一摘要供复核。设计移植自 Decepticon(Apache-2.0)。
+	ROE          json.RawMessage `json:"roe,omitempty"`
+	ROEConfirmed bool            `json:"roe_confirmed,omitempty"`
 }
 
 func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
@@ -1641,12 +1648,45 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, errCreateTaskInterceptRules+err.Error())
 		return
 	}
+	// RoE 作用域门(fail-closed)。省略 roe=不启用,沿用旧行为。提供时:in_scope 必须非空,
+	// 且运营者须先确认归一作用域——未确认返回 409 + 摘要供复核(对应 Decepticon 创建时的
+	// "显示归一作用域供复核→确认"流程)。确认后原文整份存入 tasks.roe,供 seed 门控目标。
+	var roeDoc *string
+	roeConfirmed := false
+	if len(req.ROE) > 0 && strings.TrimSpace(string(req.ROE)) != "null" {
+		enf := roe.FromJSON(req.ROE)
+		if !enf.Configured() || len(enf.InScope) == 0 {
+			writeErr(w, 400, "RoE 범위가 비어 있거나 형식이 올바르지 않습니다: machine_enforcement.in_scope 허용목록이 1개 이상 필요합니다")
+			return
+		}
+		if !req.ROEConfirmed {
+			writeJSON(w, 409, map[string]any{
+				"error":         "roe_confirmation_required",
+				"message":       "RoE 범위를 검토한 뒤 roe_confirmed=true 로 다시 생성하세요",
+				"scope_summary": enf.Summarize(),
+			})
+			return
+		}
+		doc := string(req.ROE)
+		roeDoc = &doc
+		roeConfirmed = true
+	} else if def, _, derr := s.m.pg.GetSetting(roeDefaultKey); derr == nil && strings.TrimSpace(def) != "" {
+		// 인라인 roe 가 없으면 /scope 에서 운영자가 저장한 기본 교전 범위를 상속한다.
+		// 운영자가 이미 범위를 선별해 저장한 것이 곧 확인이므로 roe_confirmed=true 로 붙인다.
+		// 기본 범위가 configured(in_scope 비어있지 않음)일 때만 적용 — 아니면 기존 무게이트 동작.
+		if enf := roe.FromJSON([]byte(def)); enf.Configured() && len(enf.InScope) > 0 {
+			roeDoc = &def
+			roeConfirmed = true
+		}
+	}
 	t, err := s.m.CreateTaskWithOptions(req.Description, req.Goal, db.TaskCreateOptions{
 		Name: strings.TrimSpace(req.Name), CategoryID: req.CategoryID,
 		SourceTaskIDs: sourceIDs, CompanyIDs: req.CompanyIDs, LLMProfileIDs: req.LLMProfileIDs,
 		TimeoutSeconds: req.TimeoutSeconds, PlanHeartbeatSeconds: req.PlanHeartbeatSeconds,
 		CoverageEnabled: req.CoverageEnabled,
 		InterceptRules:  interceptRules,
+		ROE:             roeDoc,
+		ROEConfirmed:    roeConfirmed,
 	})
 	if err != nil {
 		if errors.Is(err, db.ErrTaskCategoryInvalid) || errors.Is(err, db.ErrTaskCategoryNotFound) {
@@ -1807,6 +1847,20 @@ func (s *Server) seed(t *Task, text string) {
 	if gw := s.llmHost(); gw != "" && host == gw {
 		log.Printf("[seed] task %s: 目标 %q 是 LLM 网关，拒绝作为渗透目标", t.ID, host)
 		return
+	}
+	// RoE 门(fail-closed):任务创建时确认了机器可读 RoE 时,种子目标必须落在授权作用域内。
+	// 作用域外(含默认拒绝的云元数据/敏感 TLD)→ 不建站、不下发种子意图,拒绝进入攻击例程。
+	// 未提供 RoE 的任务(roe=空)沿用旧行为,不受影响。设计移植自 Decepticon(Apache-2.0)。
+	if pg := s.m.PG(); pg != nil {
+		if taskID, perr := strconv.ParseInt(t.ID, 10, 64); perr == nil {
+			if doc, confirmed, derr := pg.TaskROE(taskID); derr == nil && confirmed && doc != "" {
+				if d := roe.FromJSON([]byte(doc)).EvaluateTarget(host); !d.Allowed {
+					log.Printf("[seed][roe] task %s: 目标 %q 不在授权作用域内，拒绝作为渗透目标（%s）", t.ID, host, d.Reason)
+					return
+				}
+				log.Printf("[seed][roe] task %s: 目标 %q 通过 RoE 作用域校验", t.ID, host)
+			}
+		}
 	}
 
 	u := scheme + "://" + host
