@@ -1144,6 +1144,24 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS evidence_version BIGINT NOT NULL D
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS report_evidence_version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_vector TEXT NOT NULL DEFAULT '';
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_score NUMERIC(4,1) NOT NULL DEFAULT 0;
+
+-- LLM 사용량 원장. db/llm_usage.go 의 EnsureLLMUsageTable 과 같은 정의이며,
+-- 아래 인덱스가 새 데이터베이스에서도 적용되도록 스키마에 함께 둔다.
+CREATE TABLE IF NOT EXISTS llm_usage (
+    id             BIGSERIAL PRIMARY KEY,
+    ts             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    task_id        TEXT,
+    exploration_id BIGINT,
+    worker         TEXT,
+    model          TEXT,
+    profile_name   TEXT,
+    latency_ms     INTEGER,
+    input_tokens   INTEGER NOT NULL DEFAULT 0,
+    output_tokens  INTEGER NOT NULL DEFAULT 0,
+    cache_read     INTEGER NOT NULL DEFAULT 0,
+    cache_write    INTEGER NOT NULL DEFAULT 0,
+    status         TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_llm_usage_worker ON llm_usage(worker, ts DESC);
 
 CREATE TABLE IF NOT EXISTS traffic_evidence_snapshots (

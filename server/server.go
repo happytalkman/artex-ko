@@ -1490,6 +1490,42 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
+	// A caller may pass only profile_id — the "test the saved profile" shape used by
+	// scripts/activate-llm.js and the API docs. Every connection field must then come
+	// from the profile, not just the key: otherwise the test runs against the default
+	// provider (anthropic) with the stored key and fails with a misleading 401.
+	// Explicit form values still win over the stored ones.
+	if req.ProfileID != nil {
+		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
+			if req.Provider == "" {
+				req.Provider = p.Format
+			}
+			if req.Model == "" {
+				req.Model = p.Model
+			}
+			if req.BaseURL == "" {
+				req.BaseURL = p.BaseURL
+			}
+			if req.Proxy == "" {
+				req.Proxy = p.Proxy
+			}
+			if req.APIKey == "" {
+				req.APIKey = p.APIKey
+			}
+			if req.SessionHeaderKey == "" {
+				req.SessionHeaderKey = p.SessionHeaderKey
+			}
+			if req.ThinkingType == "" {
+				req.ThinkingType = p.ThinkingType
+			}
+			if req.ReasoningEffort == "" {
+				req.ReasoningEffort = p.ReasoningEffort
+			}
+			if req.Streaming == nil {
+				req.Streaming = &p.Streaming
+			}
+		}
+	}
 	cfg := agent.ConfigFrom(req.Provider, req.Model, req.BaseURL, req.APIKey, req.Proxy)
 	// mirror production: send the SAME thinking params so a provider that rejects the
 	// reasoning_effort/thinking field fails the test too (no false "test ok, run 400").
@@ -1504,19 +1540,6 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 	// 见 TestConnection)。opencode zen 等强制要求 x-opencode-session 的端点，缺了它
 	// 直接 400，必须在测试路径上也带上，否则"对话通、测试 400"。
 	cfg.SessionHeaderKey = req.SessionHeaderKey
-	// API Key 解析优先级：表单输入 > 指定 profile 存的 key > 全局配置的 key。
-	// 已存 profile 的 key 不回传浏览器，所以测试已存配置时表单为空，需从 DB 取。
-	// 会话头名同理：表单未带时用已存 profile 的值兜底。
-	if req.ProfileID != nil && (cfg.APIKey == "" || cfg.SessionHeaderKey == "") {
-		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
-			if cfg.APIKey == "" {
-				cfg.APIKey = p.APIKey
-			}
-			if cfg.SessionHeaderKey == "" {
-				cfg.SessionHeaderKey = p.SessionHeaderKey
-			}
-		}
-	}
 	if cfg.APIKey == "" {
 		s.cfgMu.Lock()
 		cfg.APIKey = s.llmCfg.APIKey

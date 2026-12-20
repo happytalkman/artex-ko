@@ -1,0 +1,318 @@
+// Rewrite the landing section of artex-ko web messages to offensive style.
+// Run: node scripts/update-landing-offensive.mjs
+import fs from "node:fs";
+import path from "node:path";
+
+const dir = "C:/weARTex/artex-ko/web/messages";
+
+const keep = {
+  stats: (m) => m.landing.stats,
+  featuresItems: (m) => m.landing.features.items,
+  security: (m) => m.landing.security,
+};
+
+const content = {
+  ko: {
+    nav: { features: "기능", console: "공격 콘솔", install: "설치", security: "보안·고지", open: "콘솔 열기", language: "표시 언어" },
+    hero: {
+      badge: "AGPL-3.0 · 자율 모의침투 콘솔",
+      title: "스스로 목표를 세우고, 끝까지 파고드는 모의침투",
+      desc: "ARTEX는 LLM 멀티 에이전트가 정찰부터 취약점 검증, 보고서 작성까지 자율적으로 수행하는 공격 콘솔입니다. Go 단일 바이너리에 Next.js 콘솔이 내장되고, 모든 기록은 PostgreSQL에 남습니다.",
+      open: "웹 콘솔 열기",
+      install: "설치 안내",
+      note: "설치 없이 브라우저에서 시작 · 로컬 PostgreSQL 기록 · AGPL-3.0",
+    },
+    visual: {
+      title: "ARTEX 콘솔",
+      subtitle: "자율 침투 실행 중",
+      status: "실행 중",
+      metrics: [
+        { value: "128", label: "자산 노드" },
+        { value: "12", label: "확인 취약점" },
+        { value: "4", label: "자율 에이전트" },
+      ],
+      mode: "실행 방식",
+      modeValue: "로컬 자율 실행",
+      rows: [
+        { name: "recon · acme.com 서브도메인 12", state: "완료", tone: "ok" },
+        { name: "scan · api.acme.com 노출 경로 34", state: "완료", tone: "ok" },
+        { name: "exploit · /api/users?id= IDOR", state: "확인", tone: "warn" },
+        { name: "report · acme-pentest.md", state: "생성", tone: "new" },
+      ],
+    },
+    features: {
+      eyebrow: "기능",
+      title: "정찰부터 보고까지, 공격 전 과정을 한 화면에서",
+      desc: "작업, 자산, 취약점, 트래픽, LLM 사용량이 하나의 그래프로 이어집니다.",
+    },
+    console: {
+      eyebrow: "공격 콘솔",
+      title: "웹 콘솔에서 바로 시작하는 자율 침투",
+      desc: "작업을 만들고 목표를 지정하면, LLM 멀티 에이전트가 정찰·취약점 검증·보고서 작성을 자율적으로 수행합니다. 모든 과정은 자산 그래프와 탐색 그래프에 기록됩니다.",
+      points: [
+        "목표를 지정하면 에이전트가 스스로 계획을 세우고 실행합니다.",
+        "정찰·스캐닝·익스플로잇·보고서까지 전 과정을 자동화합니다.",
+        "확인된 취약점은 트래픽 증거와 함께 보고서로 내보냅니다.",
+        "위험한 동작은 승인 게이트로 사람이 통제합니다.",
+        "CyberStrike 방법론 스킬 157종이 실행 에이전트에 장착되어 있습니다.",
+      ],
+      platform: "지원 환경",
+      platformValue: "웹 브라우저 · Windows·Linux·macOS",
+      storage: "데이터 보관",
+      storageValue: "로컬 PostgreSQL 저장",
+      openTitle: "콘솔 열기",
+      openDesc: "설치 없이 브라우저에서 바로 시작합니다.",
+      openConsole: "웹 콘솔 열기",
+      installGuide: "설치 안내",
+      versionLabel: "버전",
+      recordsLabel: "기록",
+      recordsValue: "PostgreSQL · 로컬",
+      requirementLabel: "필요 환경",
+      requirementValue: "최신 브라우저 · PostgreSQL 14+",
+      note: "첫 방문 시 관리자 비밀번호를 설정합니다. 허가된 범위에서만 사용하세요.",
+    },
+    install: {
+      eyebrow: "설치",
+      title: "실행과 첫 침투",
+      desc: "콘솔을 열고 대상을 지정하면 자율 침투가 시작됩니다.",
+      steps: [
+        { title: "콘솔 열기", desc: "웹 콘솔에 접속해 관리자 비밀번호를 설정합니다." },
+        { title: "대상 지정", desc: "작업을 만들고 목표 도메인·IP와 허용 범위를 지정합니다." },
+        { title: "자율 침투", desc: "에이전트가 정찰·검증·보고를 자율 수행하고 결과를 그래프에 쌓습니다." },
+      ],
+    },
+    footer: { project: "ARTEX 한국어판", note: "자율 모의침투 콘솔 · 허가된 범위에서만 사용", license: "라이선스: AGPL-3.0", source: "소스 저장소", downloads: "내려받기 안내" },
+  },
+  en: {
+    nav: { features: "Features", console: "Attack console", install: "Install", security: "Security & notice", open: "Open console", language: "Language" },
+    hero: {
+      badge: "AGPL-3.0 · Autonomous offensive console",
+      title: "Sets its own goals and keeps digging to the end",
+      desc: "ARTEX is an offensive console where LLM multi-agents autonomously run reconnaissance, vulnerability validation, and reporting. The Next.js console is embedded in a single Go binary, and every record lands in PostgreSQL.",
+      open: "Open web console",
+      install: "Install guide",
+      note: "Start in the browser, no install · local PostgreSQL records · AGPL-3.0",
+    },
+    visual: {
+      title: "ARTEX console",
+      subtitle: "Autonomous attack in progress",
+      status: "Running",
+      metrics: [
+        { value: "128", label: "Asset nodes" },
+        { value: "12", label: "Confirmed findings" },
+        { value: "4", label: "Autonomous agents" },
+      ],
+      mode: "Execution",
+      modeValue: "Local autonomous run",
+      rows: [
+        { name: "recon · acme.com subdomains 12", state: "done", tone: "ok" },
+        { name: "scan · api.acme.com exposed paths 34", state: "done", tone: "ok" },
+        { name: "exploit · /api/users?id= IDOR", state: "confirmed", tone: "warn" },
+        { name: "report · acme-pentest.md", state: "created", tone: "new" },
+      ],
+    },
+    features: {
+      eyebrow: "Features",
+      title: "Recon to report — the whole attack in one screen",
+      desc: "Tasks, assets, findings, traffic, and LLM usage connect into one graph.",
+    },
+    console: {
+      eyebrow: "Attack console",
+      title: "Start an autonomous attack right from the web console",
+      desc: "Create a task and name the target — LLM multi-agents autonomously run reconnaissance, vulnerability validation, and reporting. Everything is recorded in the asset and exploration graphs.",
+      points: [
+        "Give it a goal and the agents plan and execute on their own.",
+        "Recon, scanning, exploitation, and reporting are automated end to end.",
+        "Confirmed findings are exported as reports with traffic evidence.",
+        "Risky actions are gated behind human approval.",
+        "157 CyberStrike methodology skills are loaded into the execution agents.",
+      ],
+      platform: "Runs on",
+      platformValue: "Web browser · Windows, Linux, macOS",
+      storage: "Data",
+      storageValue: "Stored in local PostgreSQL",
+      openTitle: "Open the console",
+      openDesc: "Start in the browser — no install required.",
+      openConsole: "Open web console",
+      installGuide: "Install guide",
+      versionLabel: "Version",
+      recordsLabel: "Records",
+      recordsValue: "PostgreSQL · local",
+      requirementLabel: "Requirements",
+      requirementValue: "Modern browser · PostgreSQL 14+",
+      note: "You set the admin password on first visit. Use only within authorized scope.",
+    },
+    install: {
+      eyebrow: "Install",
+      title: "Run it and launch your first attack",
+      desc: "Open the console and name a target — the autonomous attack starts.",
+      steps: [
+        { title: "Open the console", desc: "Sign in to the web console and set the admin password." },
+        { title: "Name the target", desc: "Create a task and set the goal domain/IP and the allowed scope." },
+        { title: "Autonomous attack", desc: "Agents run recon, validation, and reporting, stacking results into the graph." },
+      ],
+    },
+    footer: { project: "ARTEX Korean edition", note: "Autonomous offensive console · authorized scope only", license: "License: AGPL-3.0", source: "Source repository", downloads: "Download guide" },
+  },
+  es: {
+    nav: { features: "Funciones", console: "Consola de ataque", install: "Instalación", security: "Seguridad y aviso", open: "Abrir consola", language: "Idioma" },
+    hero: {
+      badge: "AGPL-3.0 · Consola ofensiva autónoma",
+      title: "Fija sus propios objetivos y cava hasta el final",
+      desc: "ARTEX es una consola ofensiva donde multiagentes LLM ejecutan de forma autónoma reconocimiento, validación de vulnerabilidades y generación de informes. La consola Next.js va integrada en un único binario Go y todo queda registrado en PostgreSQL.",
+      open: "Abrir consola web",
+      install: "Guía de instalación",
+      note: "Empieza en el navegador, sin instalar · registros en PostgreSQL local · AGPL-3.0",
+    },
+    visual: {
+      title: "Consola ARTEX",
+      subtitle: "Ataque autónomo en curso",
+      status: "En ejecución",
+      metrics: [
+        { value: "128", label: "Nodos de activos" },
+        { value: "12", label: "Hallazgos confirmados" },
+        { value: "4", label: "Agentes autónomos" },
+      ],
+      mode: "Ejecución",
+      modeValue: "Ejecución autónoma local",
+      rows: [
+        { name: "recon · acme.com subdominios 12", state: "hecho", tone: "ok" },
+        { name: "scan · api.acme.com rutas expuestas 34", state: "hecho", tone: "ok" },
+        { name: "exploit · /api/users?id= IDOR", state: "confirmado", tone: "warn" },
+        { name: "report · acme-pentest.md", state: "creado", tone: "new" },
+      ],
+    },
+    features: {
+      eyebrow: "Funciones",
+      title: "Del reconocimiento al informe: todo el ataque en una pantalla",
+      desc: "Tareas, activos, hallazgos, tráfico y uso de LLM se conectan en un solo grafo.",
+    },
+    console: {
+      eyebrow: "Consola de ataque",
+      title: "Lanza un ataque autónomo desde la consola web",
+      desc: "Crea una tarea e indica el objetivo: los multiagentes LLM ejecutan de forma autónoma reconocimiento, validación de vulnerabilidades e informes. Todo queda registrado en los grafos de activos y de exploración.",
+      points: [
+        "Da un objetivo y los agentes planifican y ejecutan por sí solos.",
+        "Reconocimiento, escaneo, explotación e informes automatizados de principio a fin.",
+        "Los hallazgos confirmados se exportan como informes con evidencia de tráfico.",
+        "Las acciones de riesgo pasan por una puerta de aprobación humana.",
+        "157 skills de metodología CyberStrike están cargadas en los agentes.",
+      ],
+      platform: "Compatible con",
+      platformValue: "Navegador web · Windows, Linux, macOS",
+      storage: "Datos",
+      storageValue: "Guardados en PostgreSQL local",
+      openTitle: "Abrir la consola",
+      openDesc: "Empieza en el navegador, sin instalación.",
+      openConsole: "Abrir consola web",
+      installGuide: "Guía de instalación",
+      versionLabel: "Versión",
+      recordsLabel: "Registros",
+      recordsValue: "PostgreSQL · local",
+      requirementLabel: "Requisitos",
+      requirementValue: "Navegador moderno · PostgreSQL 14+",
+      note: "La contraseña de administrador se define en la primera visita. Úsalo solo dentro del alcance autorizado.",
+    },
+    install: {
+      eyebrow: "Instalación",
+      title: "Ejecuta y lanza tu primer ataque",
+      desc: "Abre la consola e indica un objetivo: el ataque autónomo comienza.",
+      steps: [
+        { title: "Abrir la consola", desc: "Accede a la consola web y define la contraseña de administrador." },
+        { title: "Indicar el objetivo", desc: "Crea una tarea y fija el dominio/IP objetivo y el alcance permitido." },
+        { title: "Ataque autónomo", desc: "Los agentes ejecutan reconocimiento, validación e informes, acumulando resultados en el grafo." },
+      ],
+    },
+    footer: { project: "Edición coreana de ARTEX", note: "Consola ofensiva autónoma · solo dentro del alcance autorizado", license: "Licencia: AGPL-3.0", source: "Repositorio", downloads: "Guía de descarga" },
+  },
+  zh: {
+    nav: { features: "功能", console: "攻击控制台", install: "安装", security: "安全与声明", open: "打开控制台", language: "显示语言" },
+    hero: {
+      badge: "AGPL-3.0 · 自主渗透控制台",
+      title: "自己设定目标，一路打到底的渗透测试",
+      desc: "ARTEX 是 LLM 多智能体自主执行侦察、漏洞验证与报告编写的攻击控制台。Next.js 控制台内置于 Go 单一二进制，所有记录保存在 PostgreSQL。",
+      open: "打开 Web 控制台",
+      install: "安装说明",
+      note: "浏览器直接开始，无需安装 · 本地 PostgreSQL 记录 · AGPL-3.0",
+    },
+    visual: {
+      title: "ARTEX 控制台",
+      subtitle: "自主攻击执行中",
+      status: "运行中",
+      metrics: [
+        { value: "128", label: "资产节点" },
+        { value: "12", label: "已确认漏洞" },
+        { value: "4", label: "自主智能体" },
+      ],
+      mode: "执行方式",
+      modeValue: "本地自主执行",
+      rows: [
+        { name: "recon · acme.com 子域名 12", state: "完成", tone: "ok" },
+        { name: "scan · api.acme.com 暴露路径 34", state: "完成", tone: "ok" },
+        { name: "exploit · /api/users?id= IDOR", state: "已确认", tone: "warn" },
+        { name: "report · acme-pentest.md", state: "已生成", tone: "new" },
+      ],
+    },
+    features: {
+      eyebrow: "功能",
+      title: "从侦察到报告，攻击全流程尽在一屏",
+      desc: "任务、资产、漏洞、流量与 LLM 用量连接成一张图。",
+    },
+    console: {
+      eyebrow: "攻击控制台",
+      title: "在 Web 控制台直接发起自主渗透",
+      desc: "创建任务并指定目标后，LLM 多智能体将自主执行侦察、漏洞验证与报告编写。全过程记录在资产图与探索图中。",
+      points: [
+        "给出目标，智能体自行规划并执行。",
+        "侦察、扫描、利用、报告全流程自动化。",
+        "已确认漏洞连同流量证据导出为报告。",
+        "高风险动作经人工审批门控后执行。",
+        "157 个 CyberStrike 方法论技能已装载到执行智能体。",
+      ],
+      platform: "支持环境",
+      platformValue: "Web 浏览器 · Windows/Linux/macOS",
+      storage: "数据保存",
+      storageValue: "本地 PostgreSQL 存储",
+      openTitle: "打开控制台",
+      openDesc: "无需安装，浏览器直接开始。",
+      openConsole: "打开 Web 控制台",
+      installGuide: "安装说明",
+      versionLabel: "版本",
+      recordsLabel: "记录",
+      recordsValue: "PostgreSQL · 本地",
+      requirementLabel: "环境要求",
+      requirementValue: "现代浏览器 · PostgreSQL 14+",
+      note: "首次访问时设置管理员密码。仅在授权范围内使用。",
+    },
+    install: {
+      eyebrow: "安装",
+      title: "运行并开始第一次渗透",
+      desc: "打开控制台并指定目标，自主渗透随即开始。",
+      steps: [
+        { title: "打开控制台", desc: "访问 Web 控制台并设置管理员密码。" },
+        { title: "指定目标", desc: "创建任务，设置目标域名/IP 与允许范围。" },
+        { title: "自主渗透", desc: "智能体自主执行侦察、验证与报告，结果沉淀到图中。" },
+      ],
+    },
+    footer: { project: "ARTEX 韩语版", note: "自主渗透控制台 · 仅在授权范围内使用", license: "许可证：AGPL-3.0", source: "源码仓库", downloads: "下载说明" },
+  },
+};
+
+for (const [loc, c] of Object.entries(content)) {
+  const file = path.join(dir, `${loc}.json`);
+  const m = JSON.parse(fs.readFileSync(file, "utf8"));
+  const l = m.landing;
+  m.landing = {
+    nav: c.nav,
+    hero: c.hero,
+    stats: keep.stats(m),
+    visual: c.visual,
+    features: { ...c.features, items: keep.featuresItems(m) },
+    console: c.console,
+    install: c.install,
+    security: keep.security(m),
+    footer: c.footer,
+  };
+  fs.writeFileSync(file, JSON.stringify(m, null, 2) + "\n");
+  console.log(`${loc}.json landing updated`);
+}
