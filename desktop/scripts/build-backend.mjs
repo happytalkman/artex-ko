@@ -35,7 +35,8 @@ const targets = current
 
 const run = (cmd, argv, opts = {}) => {
   console.log(`$ ${cmd} ${argv.join(' ')}`);
-  execFileSync(cmd, argv, { stdio: 'inherit', shell: isWin, ...opts });
+  // npm/npx 는 Windows 에서 .cmd 라 셸이 필요하지만, go 는 셸을 거치면 공백 든 인자(-ldflags)가 쪼개지므로 직접 실행합니다.
+  execFileSync(cmd, argv, { stdio: 'inherit', shell: isWin && /^(npm|npx)$/.test(cmd), ...opts });
 };
 
 // 1) 프런트엔드 정적 빌드 → server/webui/dist
