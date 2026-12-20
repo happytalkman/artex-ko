@@ -44,7 +44,8 @@ if (process.env.ARTEX_SKIP_FRONTEND === '1' && haveOut) {
   console.log('[frontend] 기존 web/out 재사용');
 } else {
   if (!fs.existsSync(path.join(WEB, 'node_modules'))) run('npm', ['ci', '--include=dev'], { cwd: WEB });
-  run('npm', ['run', 'build:static'], { cwd: WEB, env: { ...process.env, NEXT_EXPORT: '1', NODE_ENV: 'production' } });
+  // web 의 build:static 스크립트(NEXT_EXPORT=1 next build)는 POSIX 셸 문법이라 Windows 에서 못 돌므로 직접 실행합니다.
+  run('npx', ['next', 'build'], { cwd: WEB, env: { ...process.env, NEXT_EXPORT: '1', NODE_ENV: 'production' } });
 }
 fs.rmSync(EMBED, { recursive: true, force: true });
 fs.mkdirSync(EMBED, { recursive: true });
