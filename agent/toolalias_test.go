@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/Autumn-27/artex/guard"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -150,4 +151,24 @@ func keys(m map[string]actool.CoreTool) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// TestToolAliasesReachTheGuard: every alias the agent can call must be judged by
+// the guard as the tool it stands for.
+func TestToolAliasesReachTheGuard(t *testing.T) {
+	out, _ := addToolAliases(actool.DefaultTools(), nil)
+	g := guard.New()
+	for _, tl := range out {
+		alias, ok := tl.(*aliasTool)
+		if !ok {
+			continue
+		}
+		g.Hooks().PreToolUse(context.Background(), alias.Name(), []byte(`{}`))
+		if entries := g.Audit(); entries[len(entries)-1].Tool != alias.CoreTool.Name() {
+			t.Errorf("%s reached the guard as %s", alias.Name(), entries[len(entries)-1].Tool)
+		}
+	}
+	if len(g.Audit()) == 0 {
+		t.Fatal("no alias was registered")
+	}
 }

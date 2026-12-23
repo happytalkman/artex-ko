@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/Autumn-27/artex/guard"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -282,6 +283,7 @@ func addToolAliases(tools []actool.CoreTool, deferred []string) ([]actool.CoreTo
 			taken[alias] = true
 			out = append(out, &aliasTool{CoreTool: t, name: alias})
 			extra = append(extra, alias)
+			guard.RegisterToolAlias(alias, t.Name())
 		}
 	}
 	return out, extra
