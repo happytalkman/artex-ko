@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/intshell"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -1310,6 +1312,117 @@ func (t *ToolSet) addFinding() actool.CoreTool {
 		raw, _ := json.Marshal(result)
 		return actool.Text(fmt.Sprintf("finding recorded: %d\n%s", recorded.NodeID, raw)), nil
 	})
+}
+
+// recordFindingVerification 은 발견 검증(finding_verifier) 도구다. 이미 등록된 漏洞를
+// 독립 판정: 최소 【양성 재현】 + 대등한 【음성 대조】로 주장 효과가 대조와 구별되는지 보고,
+// verdict(verified / false_positive / unverified)와 근거를 findings.verification_status /
+// verification_rationale 에 기록한다. 人工 처치 상태(status)·漏洞 정문은 건드리지 않는다.
+// 设计移植自 BitterSecurity/Decepticon(Apache-2.0)의 finding_verifier.
+func (t *ToolSet) recordFindingVerification() actool.CoreTool {
+	return writeTool("record_finding_verification",
+		"独立裁定一个已登记漏洞的真伪(finding_verifier)：先复现最小化的在范围内【阳性证明】，再做一个对等的【阴性对照】——阳性可观测且能与对照区分，才算证实；二者都成立说明判据不具区分性，二者都跑不通则证据不足。verdict：verified=主张的行为与影响被区分性证据支持(含已复现的否定结果/观察)；false_positive=被区分性证据反驳(不是因为没测到或策略排除)；unverified=范围/环境/证据不足以下结论，与被反驳区分开。rationale 写清机理、阳性/对照结果、证据路径、改变的假设与未决限制；若推翻了先前结论要显式说明。finding_id 用 report_finding 返回 JSON 的 finding_id 或 list_findings 的 finding_id(不是第一行的节点号)。本工具只改机器验证状态，不改人工处置状态(status)，也不改漏洞正文，且只能裁定本任务登记的漏洞。",
+		obj(map[string]any{
+			"finding_id": idp("独立漏洞记录 ID(report_finding 返回 JSON 的 finding_id / list_findings 的 finding_id)"),
+			"verdict":    map[string]any{"type": "string", "enum": []string{"verified", "false_positive", "unverified"}, "description": "裁定结论"},
+			"rationale":  str("裁定依据：机理、阳性证明与阴性对照结果、证据路径、改变的假设、未决限制；推翻先前结论需显式说明"),
+			"evidence":   str("可选：本次复现的关键命令与输出(原样保留，便于复核)，会附在 rationale 之后"),
+		}, "finding_id", "verdict", "rationale"),
+		func(_ context.Context, in json.RawMessage) (actool.Result, error) {
+			var a struct {
+				FindingID json.RawMessage `json:"finding_id"`
+				Verdict   string          `json:"verdict"`
+				Rationale string          `json:"rationale"`
+				Evidence  string          `json:"evidence"`
+			}
+			if err := json.Unmarshal(in, &a); err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			if t.ts == nil {
+				return actool.Errorf("record_finding_verification 需要任务上下文"), nil
+			}
+			fid := pid(a.FindingID)
+			if fid <= 0 {
+				return actool.Errorf("finding_id 必须为有效的独立漏洞记录 ID(取自 report_finding 返回 JSON 的 finding_id 或 list_findings 的 finding_id)"), nil
+			}
+			if !db.ValidVerificationStatus(a.Verdict) {
+				return actool.Errorf("verdict 必须是 verified / false_positive / unverified 之一"), nil
+			}
+			rationale := strings.TrimSpace(a.Rationale)
+			if rationale == "" {
+				return actool.Errorf("rationale 不能为空：请写清机理、阳性证明与阴性对照结果及证据路径"), nil
+			}
+			if ev := strings.TrimSpace(a.Evidence); ev != "" {
+				rationale += "\n\n【复现证据】\n" + ev
+			}
+			n, err := t.ts.RecordFindingVerification(fid, a.Verdict, rationale)
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			if n == 0 {
+				return actool.Errorf(fmt.Sprintf("未找到属于本任务的漏洞 #%d；只能裁定本任务登记的漏洞", fid)), nil
+			}
+			return actool.Text(fmt.Sprintf("finding %d verification recorded: %s", fid, a.Verdict)), nil
+		})
+}
+
+// interactiveShell 은 지속형 인터랙티브 셸 도구다. tmux 세션 하나를 작업 범위로 유지해,
+// msfconsole·sliver-client·evil-winrm·DB 클라이언트·REPL 처럼 셸을 점유하고 자기 프롬프트에서
+// 입력을 기다리는 도구를 구동한다. 일회성 bash 로는 안 되는 경우(자식이 스스로 끝나지 않음)를 위한 것.
+// 설계 이식: BitterSecurity/Decepticon(Apache-2.0)의 tmux 커널 + 인터랙티브 프롬프트 감지. 见 intshell/.
+func (t *ToolSet) interactiveShell() actool.CoreTool {
+	return writeTool("interactive_shell",
+		"持久交互式 shell(tmux 会话)。用于会占住终端、停在自己提示符等待输入的工具：msfconsole / sliver-client / evil-winrm / mysql / 数据库或语言 REPL 等——一次性 bash 做不到(子进程不会自己退出)。action：run=向会话发送一条命令并轮询输出；send=向已停在交互提示符的会话追加一行输入(回答提示)；read=只读当前屏(用于后台/长命令)；close=关闭会话。返回的 state：completed=已回到 shell 提示符；interactive_prompt=工具在等待输入(用 send 继续)；running=仍在产出或超时未定;hung=无输出且无可识别提示符。session 用于区分同一任务内的多个会话(默认 main)。普通一次性命令仍用 bash，不要用它跑会立即结束的命令。",
+		obj(map[string]any{
+			"action":          map[string]any{"type": "string", "enum": []string{"run", "send", "read", "close"}, "description": "run=发命令 / send=追加交互输入 / read=只读当前屏 / close=关闭会话"},
+			"input":           str("run 时为要执行的命令；send 时为要追加的一行输入(如交互提示的回答)；read/close 忽略"),
+			"session":         str("会话标识，区分同一任务内多个交互会话；省略=main"),
+			"timeout_seconds": map[string]any{"type": "integer", "description": "run/send 轮询等待上限秒数；省略=60。到时仍在产出则返回 running，可再 read。"},
+		}, "action"),
+		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
+			var a struct {
+				Action, Input, Session string
+				TimeoutSeconds         int `json:"timeout_seconds"`
+			}
+			if err := json.Unmarshal(in, &a); err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			if !intshell.Default.Available() {
+				return actool.Errorf("tmux 不可用：交互式 shell 需要安装 tmux(容器镜像已内置；本机缺失时请用一次性 bash 或在装有 tmux 的环境运行)。"), nil
+			}
+			session := strings.TrimSpace(a.Session)
+			if session == "" {
+				session = "main"
+			}
+			key := fmt.Sprintf("%d:%s", t.taskID, session)
+			timeout := time.Duration(a.TimeoutSeconds) * time.Second
+			var (
+				res intshell.Result
+				err error
+			)
+			switch a.Action {
+			case "run":
+				if strings.TrimSpace(a.Input) == "" {
+					return actool.Errorf("run 需要 input(要执行的命令)"), nil
+				}
+				res, err = intshell.Default.Run(ctx, key, a.Input, timeout)
+			case "send":
+				res, err = intshell.Default.Send(ctx, key, a.Input, timeout)
+			case "read":
+				res, err = intshell.Default.Read(ctx, key)
+			case "close":
+				if cerr := intshell.Default.Close(ctx, key); cerr != nil {
+					return actool.Errorf(cerr.Error()), nil
+				}
+				return actool.Text(fmt.Sprintf("interactive_shell session %q closed", session)), nil
+			default:
+				return actool.Errorf("action 必须是 run / send / read / close 之一"), nil
+			}
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			return jsonResult(map[string]any{"session": session, "state": string(res.State), "output": res.Output})
+		})
 }
 
 // recordFact writes a general exploration RESULT/conclusion (not a vuln, not a

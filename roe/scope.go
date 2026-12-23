@@ -188,7 +188,9 @@ var scopeToolFields = map[string][]string{
 	"Bash":       {"command"},
 	"shell_open": {"command"},
 	"shell_send": {"text"},
-	"WebFetch":   {"url"},
+	// tmux-backed shell (agent/tools.go): run and send both carry their text in input.
+	"interactive_shell": {"input"},
+	"WebFetch":          {"url"},
 }
 
 // CheckedTool reports whether Destinations inspects a tool's input.

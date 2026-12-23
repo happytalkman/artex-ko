@@ -87,6 +87,12 @@ func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
 		}
 		_ = json.Unmarshal(ev.Input, &in)
 		cmd = in.Text
+	case "interactive_shell":
+		var in struct {
+			Input string `json:"input"`
+		}
+		_ = json.Unmarshal(ev.Input, &in)
+		cmd = in.Input
 	}
 	g.record(ev.ToolName, "allow", "", cmd)
 	// Scope runs ahead of the intercept rules: it decides whether a destination

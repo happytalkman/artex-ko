@@ -58,6 +58,7 @@ func TestDestinations(t *testing.T) {
 		{"plain command", "Bash", `{"command":"cat /etc/hosts"}`, nil},
 
 		// Other tools and input shapes.
+		{"interactive_shell input", "interactive_shell", `{"action":"run","input":"curl https://acme.com"}`, []string{"acme.com"}},
 		{"shell_send text", "shell_send", `{"text":"curl https://acme.com\n"}`, []string{"acme.com"}},
 		{"webfetch url without scheme", "WebFetch", `{"url":"acme.com/docs"}`, []string{"acme.com"}},
 		{"webfetch ip url", "WebFetch", `{"url":"10.0.0.9"}`, []string{"10.0.0.9"}},
@@ -94,7 +95,7 @@ func TestDestinationsBashUsesOnlyTheCommandField(t *testing.T) {
 }
 
 func TestCheckedTool(t *testing.T) {
-	for _, tool := range []string{"Bash", "shell_open", "shell_send", "WebFetch"} {
+	for _, tool := range []string{"Bash", "shell_open", "shell_send", "interactive_shell", "WebFetch"} {
 		if !CheckedTool(tool) {
 			t.Errorf("CheckedTool(%q) = false, want true", tool)
 		}

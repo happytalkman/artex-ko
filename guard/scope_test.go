@@ -97,6 +97,8 @@ func TestScopeDeniesUnauthorizedDestination(t *testing.T) {
 		{"Bash", bashInput(t, `nmap -sV 10.10.10.5`), "10.10.10.5"},
 		{"Bash", bashInput(t, `curl https://acme.com.evil.com/`), "acme.com.evil.com"},
 		{"WebFetch", json.RawMessage(`{"url":"https://evil.com/docs"}`), "evil.com"},
+		{"interactive_shell", json.RawMessage(`{"action":"run","input":"curl https://evil.com/"}`), "evil.com"},
+		{"interactive_shell", json.RawMessage(`{"action":"send","input":"curl https://evil.com/"}`), "evil.com"},
 	} {
 		f := newScopeFixture(acmeOnly)
 		blocked, message := f.call(workerCtx(), tc.tool, tc.input)

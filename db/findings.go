@@ -36,6 +36,10 @@ type DBFinding struct {
 	TaskDescription string // populated via LEFT JOIN on tasks
 	CvssVector      string
 	CvssScore       float64
+	// 발견 검증(finding_verifier). VerificationStatus 는 ValidVerificationStatus 화이트리스트.
+	VerificationStatus    string
+	VerificationRationale string
+	VerifiedAt            *time.Time
 }
 
 // Finding triage states (findings.status).
@@ -78,6 +82,27 @@ func ValidSeverity(s string) bool {
 	return false
 }
 
+// Finding verification states (findings.verification_status). Independent of the
+// human triage `status`: this is the finding_verifier's machine adjudication of
+// whether the vulnerability is real, via a fresh positive reproduction and an
+// equivalent negative control. Design ported from BitterSecurity/Decepticon
+// (Apache-2.0): see agent/tools.go recordFindingVerification + the verifier
+// guidance in agent/finding_workflow.go.
+const (
+	VerifyUnverified    = "unverified"     // 아직 독립 검증되지 않음(기본값)
+	VerifyVerified      = "verified"       // 양성 재현이 음성 대조와 구별되어 주장 효과가 확증됨
+	VerifyFalsePositive = "false_positive" // 판별 증거로 취약점 주장이 반증됨(오탐)
+)
+
+// ValidVerificationStatus reports whether s is a known finding-verification state.
+func ValidVerificationStatus(s string) bool {
+	switch s {
+	case VerifyUnverified, VerifyVerified, VerifyFalsePositive:
+		return true
+	}
+	return false
+}
+
 // AddFinding inserts a finding into the standalone findings table. taskID and
 // nodeID may be 0 (stored as NULL). name may be "" (frontend falls back to
 // vulnclass). Returns the new finding id.
@@ -108,7 +133,8 @@ const findingSelectCols = `f.id, f.task_id, f.node_id, f.vulnclass, COALESCE(f.n
 	       f.evidence, f.worker, f.asset_ids, COALESCE(f.status, 'pending'), f.created_at,
 	       COALESCE(t.description, '') AS task_description, f.evidence_version, f.report_evidence_version,
  (SELECT count(*) FROM finding_traffic_bindings b WHERE b.finding_id=f.id),
-	       COALESCE(f.cvss_vector, ''), COALESCE(f.cvss_score, 0)`
+	       COALESCE(f.cvss_vector, ''), COALESCE(f.cvss_score, 0),
+	       COALESCE(f.verification_status, 'unverified'), COALESCE(f.verification_rationale, ''), f.verified_at`
 
 // scanFindings materializes rows selected via findingSelectCols.
 func scanFindings(rows interface {
@@ -121,7 +147,7 @@ func scanFindings(rows interface {
 		f := &DBFinding{}
 		var aidsJSON string
 		if err := rows.Scan(&f.ID, &f.TaskID, &f.NodeID, &f.VulnClass, &f.Name, &f.Severity,
-			&f.Summary, &f.Evidence, &f.Worker, &aidsJSON, &f.Status, &f.CreatedAt, &f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore); err != nil {
+			&f.Summary, &f.Evidence, &f.Worker, &aidsJSON, &f.Status, &f.CreatedAt, &f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore, &f.VerificationStatus, &f.VerificationRationale, &f.VerifiedAt); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal([]byte(aidsJSON), &f.AssetIDs)
@@ -514,7 +540,8 @@ func (d *DB) ListFindingsForExport(f FindingFilter, ids []int64) ([]*DBFinding, 
 		var aidsJSON string
 		if err := rows.Scan(&f.ID, &f.TaskID, &f.NodeID, &f.VulnClass, &f.Name, &f.Severity,
 			&f.Summary, &f.Evidence, &f.Worker, &aidsJSON, &f.Status, &f.CreatedAt,
-			&f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore, &f.Report); err != nil {
+			&f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore,
+			&f.VerificationStatus, &f.VerificationRationale, &f.VerifiedAt, &f.Report); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal([]byte(aidsJSON), &f.AssetIDs)
@@ -642,7 +669,8 @@ func (d *DB) GetFinding(id int64) (*DBFinding, error) {
 		WHERE f.id = $1`, id).Scan(
 		&f.ID, &f.TaskID, &f.NodeID, &f.VulnClass, &f.Name, &f.Severity,
 		&f.Summary, &f.Evidence, &f.Worker, &aidsJSON, &f.Status, &f.CreatedAt,
-		&f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore, &f.Report)
+		&f.TaskDescription, &f.EvidenceVersion, &f.ReportEvidenceVersion, &f.TrafficCount, &f.CvssVector, &f.CvssScore,
+		&f.VerificationStatus, &f.VerificationRationale, &f.VerifiedAt, &f.Report)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -699,6 +727,39 @@ func (d *DB) DeleteFindingsByTask(taskID int64) (int64, error) {
 // 保留它是为了让不关心通知的用例（参数校验、复测流程）能单独驱动状态。
 func (d *DB) SetFindingStatus(id int64, status string) (int64, error) {
 	res, err := d.Exec(`UPDATE findings SET status=$1 WHERE id=$2`, status, id)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// RecordFindingVerification writes the finding_verifier's adjudication onto one
+// finding: its machine verification_status, the rationale (mechanism, positive
+// and negative-control results, evidence, overturned prior conclusions) and the
+// verified_at timestamp. status must pass ValidVerificationStatus. Returns rows
+// affected (0 when no finding has that id). The human triage `status` is left
+// untouched — verification and triage are separate axes.
+func (d *DB) RecordFindingVerification(id int64, status, rationale string) (int64, error) {
+	if !ValidVerificationStatus(status) {
+		return 0, fmt.Errorf("invalid verification status: %q (want unverified|verified|false_positive)", status)
+	}
+	res, err := d.Exec(`UPDATE findings SET verification_status=$1, verification_rationale=$2, verified_at=now() WHERE id=$3`, status, rationale, id)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// RecordFindingVerification (ExplorationStore) scopes the adjudication to a
+// finding that belongs to THIS exploration's task, so the verifier agent of one
+// task can never overwrite another task's finding. Returns rows affected
+// (0 when no such finding in this task, including a bad/foreign id).
+func (s *ExplorationStore) RecordFindingVerification(findingID int64, status, rationale string) (int64, error) {
+	if !ValidVerificationStatus(status) {
+		return 0, fmt.Errorf("invalid verification status: %q (want unverified|verified|false_positive)", status)
+	}
+	res, err := s.db.Exec(`UPDATE findings SET verification_status=$1, verification_rationale=$2, verified_at=now()
+WHERE id=$3 AND task_id IN (SELECT id FROM tasks WHERE exploration_id=$4)`, status, rationale, findingID, s.expID)
 	if err != nil {
 		return 0, err
 	}
