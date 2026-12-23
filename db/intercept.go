@@ -228,7 +228,8 @@ func scanInterceptApprovalRow(rows interface{ Scan(...any) error }, r *Intercept
 // Keep legacy rows without decision_source consistent with their displayed source.
 const approvalDecisionSource = `COALESCE(NULLIF(ip.decision_source,''), CASE
  WHEN ip.rule_id IS NOT NULL THEN 'rule'
- WHEN ip.reason LIKE '[模型]%' THEN 'model' ELSE 'unknown' END)`
+ WHEN ip.reason LIKE '[模型]%' THEN 'model'
+ WHEN ip.reason LIKE '[범위]%' THEN 'scope' ELSE 'unknown' END)`
 
 const approvalRowColumns = `ip.id, ip.rule_id, ip.conversation_id, ip.task_id, ip.agent_name,
        ip.tool_name, ip.tool_input, ip.status, ip.reason, ip.decided_at, ip.created_at, ` + approvalDecisionSource + `,
@@ -244,12 +245,18 @@ LEFT JOIN intercept_rules ir ON ir.id = ip.rule_id`
 const approvalRowSelect = `SELECT ` + approvalRowColumns + approvalRowJoins
 const approvalRowSelectWithAudit = `SELECT ` + approvalRowColumns + `, ip.audit` + approvalRowJoins
 
+// interceptSource names what produced a decision: an intercept rule, the LLM
+// fallback judge (its reasons carry the "[模型]" sentinel), or the task's
+// authorization scope (package guard, "[범위]" sentinel).
 func interceptSource(ruleID int64, reason string) string {
 	if ruleID != 0 {
 		return "rule"
 	}
-	if strings.HasPrefix(reason, "[模型]") {
+	switch {
+	case strings.HasPrefix(reason, "[模型]"):
 		return "model"
+	case strings.HasPrefix(reason, "[범위]"):
+		return "scope"
 	}
 	return "unknown"
 }

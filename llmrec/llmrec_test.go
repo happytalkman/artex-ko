@@ -2,6 +2,7 @@ package llmrec
 
 import (
 	"context"
+	"database/sql"
 	"iter"
 	"os"
 	"testing"
@@ -87,6 +88,11 @@ func TestSideUsageRecordedOnceOnConsumerCancellation(t *testing.T) {
 	if dsn == "" {
 		t.Skip("requires isolated ARTEX_PG_DSN")
 	}
+	// `go test ./...` runs the packages against one database. db.Open applies
+	// the whole schema (ACCESS EXCLUSIVE on nearly every table), so it has to
+	// wait for the suite lock the db, agent, evidence and server binaries
+	// serialize on — run outside it, the DDL deadlocked against their DML.
+	t.Cleanup(lockSharedTestSuite(t, dsn))
 	pg, err := db.Open(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -128,5 +134,30 @@ FROM llm_usage WHERE profile_name=$1`, profile).Scan(&count, &input, &output, &w
 		if count != 1 || input != 23 || output != 5 || worker != "btw" || status != wantStatus {
 			t.Fatalf("early=%v: count=%d usage=%d/%d worker=%q status=%q", early, count, input, output, worker, status)
 		}
+	}
+}
+
+// lockSharedTestSuite takes the cross-package suite lock (see
+// db/testmain_test.go) on a pinned connection and returns its release.
+func lockSharedTestSuite(t *testing.T, dsn string) func() {
+	t.Helper()
+	sqlDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := sqlDB.Conn(t.Context())
+	if err != nil {
+		_ = sqlDB.Close()
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(t.Context(), `SELECT pg_advisory_lock(7337741002)`); err != nil {
+		_ = conn.Close()
+		_ = sqlDB.Close()
+		t.Fatal(err)
+	}
+	return func() {
+		_, _ = conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock(7337741002)`)
+		_ = conn.Close()
+		_ = sqlDB.Close()
 	}
 }

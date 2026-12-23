@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,7 @@ const (
 	updateMsgPreparing          = "준비 중…"
 	updateMsgFailed             = "업데이트 실패"
 	updateMsgStaged             = "새 버전이 준비되었습니다. 재시작 중…"
+	updateErrDesktopManaged     = "데스크톱 앱에서는 원클릭 업데이트를 쓸 수 없습니다. 새 버전의 데스크톱 앱 설치 파일을 받아 설치하세요"
 	updateErrNotReleaseFmt      = "현재 버전 %q 은(는) 정식 릴리스 버전이 아니므로 원클릭 업데이트를 사용할 수 없습니다"
 	updateErrAlreadyLatestFmt   = "이미 최신 버전입니다 (%s)"
 	updateErrInProgress         = "이미 업데이트가 진행 중입니다"
@@ -281,6 +284,10 @@ func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
 // 立刻返回 202，实际工作在后台 goroutine 上跑：整包下载可能要几分钟，
 // 挂在请求上会被反代超时掐断。进度走 /api/update/stream。
 func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
+	if desktopManaged() {
+		writeErr(w, 400, updateErrDesktopManaged)
+		return
+	}
 	current := BuildVersion
 
 	// 走缓存：确保装上的就是用户在界面上看到并确认的那个版本。
@@ -326,6 +333,10 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 
 // updateRollback 主动退回上一版本（换装前备份的 artex.old）。
 func (s *Server) updateRollback(w http.ResponseWriter, r *http.Request) {
+	if desktopManaged() {
+		writeErr(w, 400, updateErrDesktopManaged)
+		return
+	}
 	if _, running := updHub.snapshot(); running {
 		writeErr(w, 409, updateErrRollbackInProgress)
 		return
@@ -383,4 +394,11 @@ func (s *Server) updateStream(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+// desktopManaged reports whether the binary runs inside the Electron desktop app.
+// There the binary lives in a (possibly signed, read-only) app bundle and is
+// replaced only by installing a new desktop build, so in-place self-update is off.
+func desktopManaged() bool {
+	return strings.TrimSpace(os.Getenv("ARTEX_DESKTOP")) != ""
 }

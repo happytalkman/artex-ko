@@ -133,6 +133,46 @@ func objectProperty(parent map[string]any, key string) map[string]any {
 	return value
 }
 
+// seedFindingDedupTool adds the optional allow_duplicate parameter to an
+// already-seeded report_finding row. A fresh database gets it from the code
+// default; SeedTool is first-insert-only, so a row seeded before the duplicate
+// check existed would otherwise keep advertising the old schema and the model
+// would have no way to insist on a second finding at the same spot. Like
+// seedFindingTrafficTools it adds just that one property and leaves the
+// description (possibly edited in the UI), the other properties, the agent
+// bindings and the enabled flag alone. The one-time flag also leaves a later
+// manual removal of the property alone.
+func (s *Server) seedFindingDedupTool() {
+	const flag = "finding_dedup_tool_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	var schema map[string]any
+	for _, seed := range agent.BuiltinToolSeeds() {
+		if seed.Key == "report_finding" {
+			schema = seed.Schema
+			break
+		}
+	}
+	property, ok := objectProperty(schema, "properties")["allow_duplicate"].(map[string]any)
+	if !ok {
+		log.Printf("[evidence] report_finding schema has no allow_duplicate property")
+		return
+	}
+	raw, err := json.Marshal(property)
+	if err != nil {
+		log.Printf("[evidence] tool schema: %v", err)
+		return
+	}
+	if _, err := s.m.pg.Exec(`UPDATE tools SET schema=jsonb_set(schema,ARRAY['properties','allow_duplicate'],$1::jsonb,true),updated_at=now()
+WHERE key='report_finding' AND system AND NOT(COALESCE(schema->'properties','{}'::jsonb) ? 'allow_duplicate')`, string(raw)); err != nil {
+		// Leave the flag unset so the next startup retries.
+		log.Printf("[evidence] upgrade report_finding allow_duplicate: %v", err)
+		return
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
+}
+
 func (s *Server) agentFindingTrafficAccess(ctx context.Context, id int64, write bool) error {
 	if id <= 0 {
 		return errors.New("finding_id 必须为独立漏洞记录 ID；不是探索节点 ID")

@@ -29,6 +29,10 @@ jobs:
         run: go build ./...
       - name: go vet
         run: go vet ./...
+      # ubuntu 러너는 AppArmor 로 비특권 사용자 네임스페이스를 막아 Chromium 샌드박스가
+      # 뜨지 않는다(TestHTMLToPDF). 샌드박스를 끄는 대신 러너의 제한만 푼다.
+      - name: Chromium 샌드박스 허용
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: go test (DB 없음 — 통합 테스트는 스킵)
         run: go test ./... -count=1
 
@@ -70,6 +74,11 @@ jobs:
         with:
           go-version: "1.26"
           cache: true
+      # ubuntu 러너는 AppArmor 로 비특권 사용자 네임스페이스를 막아 Chromium 샌드박스가
+      # 뜨지 않는다(TestHTMLToPDF). 샌드박스를 끄는 대신 러너의 제한만 푼다.
+      - name: Chromium 샌드박스 허용
+        if: matrix.pkg == 'server'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: go test (DB 통합 · ${{ matrix.pkg }} 패키지 격리)
         env:
           ARTEX_PG_DSN: postgres://artex:artex@localhost:5432/artex?sslmode=disable

@@ -1,0 +1,81 @@
+appId: io.github.happytalkman.artex
+productName: ARTEX
+copyright: Copyright © ARTEX contributors · AGPL-3.0
+artifactName: ARTEX-${os}-${arch}.${ext}
+
+directories:
+  output: dist
+  buildResources: build
+
+# 내장 PostgreSQL 이 node_modules 안의 실행 파일을 직접 띄우므로 asar 로 묶지 않습니다.
+asar: false
+afterPack: build/afterPack.cjs
+
+files:
+  - src/**
+  - package.json
+  - node_modules/**
+
+extraResources:
+  - from: resources/bin/${os}-${arch}
+    to: bin
+  - from: resources/skills
+    to: skills
+  - from: resources/icon.png
+    to: icon.png
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  target:
+    - target: dmg
+    - target: zip
+  # Developer ID 가 없으므로 ad-hoc 서명만 합니다(CSC_LINK 등을 주면 정식 서명으로 바뀝니다).
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+
+dmg:
+  title: ARTEX ${version}
+  artifactName: ARTEX-mac-${arch}.dmg
+  contents:
+    - x: 150
+      y: 200
+    - x: 450
+      y: 200
+      type: link
+      path: /Applications
+  window:
+    width: 600
+    height: 400
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: ARTEX
+  artifactName: ARTEX-win-${arch}-setup.${ext}
+  language: "1042"
+  installerLanguages: [ko_KR, en_US]
+  multiLanguageInstaller: true
+
+linux:
+  icon: build/icon.png
+  category: Development
+  maintainer: ARTEX 한국어판 <happytalkman@users.noreply.github.com>
+  synopsis: AI 자율 침투 테스트 시스템
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+
+publish: null

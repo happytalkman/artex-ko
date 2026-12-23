@@ -49,6 +49,10 @@ CREATE INDEX IF NOT EXISTS idx_llm_usage_worker ON llm_usage(worker, ts DESC);
 `
 
 // EnsureLLMUsageTable creates the llm_usage metering table if it does not exist.
+// The table is deliberately created here and not by the base schema that Open
+// applies: a statement in schema.sql naming llm_usage would run before this
+// function on a fresh database and fail, which kept new installations from
+// starting at all. Every index on the table therefore belongs here too.
 func (d *DB) EnsureLLMUsageTable() error {
 	tx, err := d.Begin()
 	if err != nil {

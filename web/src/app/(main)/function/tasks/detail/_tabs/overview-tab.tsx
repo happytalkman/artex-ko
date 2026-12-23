@@ -39,6 +39,7 @@ import type {
   TaskConstraint,
   TaskGoal,
   TaskNode,
+  TaskScopeEnforceState,
   TaskScopeRow,
 } from "@/lib/types";
 
@@ -110,6 +111,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const [scopeValueInput, setScopeValueInput] = React.useState("");
   const [scopeBusy, setScopeBusy] = React.useState(false);
   const [scopeErr, setScopeErr] = React.useState("");
+  // 인가 범위 강제 스위치. asset store 가 없으면 API 가 503 을 내려 null 로 남는다.
+  const [scopeEnforce, setScopeEnforce] = React.useState<TaskScopeEnforceState | null>(null);
+  const [scopeEnforceBusy, setScopeEnforceBusy] = React.useState(false);
   // 모델별 token 사용량(상시 켜진 llm_usage 계량 원장에서 가져와 호출마다 정확하다).
   const [modelTokens, setModelTokens] = React.useState<ModelTokenStat[]>([]);
   // 목표 관리: 목표 목록 + 추가 폼 + 인라인 편집 상태.
@@ -144,6 +148,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
     try {
       const resp = await api.taskScope(taskId);
       setScope(resp.scope);
+      setScopeEnforce(resp.enforce ?? null);
     } catch {
       // 무시: asset store 가 없으면 API 가 503 을 내며, 범위 카드는 자연히 비어 있다
     }
@@ -296,6 +301,19 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       await api.deleteTaskScope(taskId, row.id);
     } catch {
       await loadScope(); // 삭제 실패: 다시 조회해 복원
+    }
+  };
+
+  // 범위 강제 스위치. 응답에 강제 기준(basis)이 담겨 와 화면에 그대로 반영한다.
+  const toggleScopeEnforce = async (enabled: boolean) => {
+    setScopeEnforceBusy(true);
+    setScopeErr("");
+    try {
+      setScopeEnforce(await api.setTaskScopeEnforce(taskId, enabled));
+    } catch (e) {
+      setScopeErr(e instanceof Error ? e.message : t("addFailed"));
+    } finally {
+      setScopeEnforceBusy(false);
     }
   };
 
@@ -801,6 +819,23 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {/* 인가 범위 강제 스위치: 켜면 워커의 도구 호출이 직접 추가한 대상만 접근한다. */}
+          <div className="flex items-start justify-between gap-4 rounded-md border px-2.5 py-2">
+            <div className="min-w-0">
+              <div className="text-sm font-medium">{t("scope.enforce.label")}</div>
+              <p className="text-muted-foreground text-xs">{t("scope.enforce.desc")}</p>
+              {scopeEnforce?.enabled && (
+                <p className="mt-1 text-xs text-amber-600">
+                  {scopeEnforce.basis === "manual" ? t("scope.enforce.basisManual") : t("scope.enforce.basisAgent")}
+                </p>
+              )}
+            </div>
+            <Switch
+              checked={scopeEnforce?.enabled ?? false}
+              disabled={scopeEnforceBusy || !scopeEnforce}
+              onCheckedChange={(v) => void toggleScopeEnforce(v)}
+            />
+          </div>
           {/* 추가 폼 */}
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect

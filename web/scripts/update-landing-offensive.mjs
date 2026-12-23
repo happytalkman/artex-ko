@@ -13,7 +13,14 @@ const keep = {
 
 const content = {
   ko: {
-    nav: { features: "기능", console: "공격 콘솔", install: "설치", security: "보안·고지", open: "콘솔 열기", language: "표시 언어" },
+    nav: {
+      features: "기능",
+      console: "공격 콘솔",
+      install: "설치",
+      security: "보안·고지",
+      open: "콘솔 열기",
+      language: "표시 언어",
+    },
     hero: {
       badge: "AGPL-3.0 · 자율 모의침투 콘솔",
       title: "스스로 목표를 세우고, 끝까지 파고드는 모의침투",
@@ -81,10 +88,23 @@ const content = {
         { title: "자율 침투", desc: "에이전트가 정찰·검증·보고를 자율 수행하고 결과를 그래프에 쌓습니다." },
       ],
     },
-    footer: { project: "ARTEX 한국어판", note: "자율 모의침투 콘솔 · 허가된 범위에서만 사용", license: "라이선스: AGPL-3.0", source: "소스 저장소", downloads: "내려받기 안내" },
+    footer: {
+      project: "ARTEX 한국어판",
+      note: "자율 모의침투 콘솔 · 허가된 범위에서만 사용",
+      license: "라이선스: AGPL-3.0",
+      source: "소스 저장소",
+      downloads: "내려받기 안내",
+    },
   },
   en: {
-    nav: { features: "Features", console: "Attack console", install: "Install", security: "Security & notice", open: "Open console", language: "Language" },
+    nav: {
+      features: "Features",
+      console: "Attack console",
+      install: "Install",
+      security: "Security & notice",
+      open: "Open console",
+      language: "Language",
+    },
     hero: {
       badge: "AGPL-3.0 · Autonomous offensive console",
       title: "Sets its own goals and keeps digging to the end",
@@ -149,13 +169,29 @@ const content = {
       steps: [
         { title: "Open the console", desc: "Sign in to the web console and set the admin password." },
         { title: "Name the target", desc: "Create a task and set the goal domain/IP and the allowed scope." },
-        { title: "Autonomous attack", desc: "Agents run recon, validation, and reporting, stacking results into the graph." },
+        {
+          title: "Autonomous attack",
+          desc: "Agents run recon, validation, and reporting, stacking results into the graph.",
+        },
       ],
     },
-    footer: { project: "ARTEX Korean edition", note: "Autonomous offensive console · authorized scope only", license: "License: AGPL-3.0", source: "Source repository", downloads: "Download guide" },
+    footer: {
+      project: "ARTEX Korean edition",
+      note: "Autonomous offensive console · authorized scope only",
+      license: "License: AGPL-3.0",
+      source: "Source repository",
+      downloads: "Download guide",
+    },
   },
   es: {
-    nav: { features: "Funciones", console: "Consola de ataque", install: "Instalación", security: "Seguridad y aviso", open: "Abrir consola", language: "Idioma" },
+    nav: {
+      features: "Funciones",
+      console: "Consola de ataque",
+      install: "Instalación",
+      security: "Seguridad y aviso",
+      open: "Abrir consola",
+      language: "Idioma",
+    },
     hero: {
       badge: "AGPL-3.0 · Consola ofensiva autónoma",
       title: "Fija sus propios objetivos y cava hasta el final",
@@ -220,13 +256,29 @@ const content = {
       steps: [
         { title: "Abrir la consola", desc: "Accede a la consola web y define la contraseña de administrador." },
         { title: "Indicar el objetivo", desc: "Crea una tarea y fija el dominio/IP objetivo y el alcance permitido." },
-        { title: "Ataque autónomo", desc: "Los agentes ejecutan reconocimiento, validación e informes, acumulando resultados en el grafo." },
+        {
+          title: "Ataque autónomo",
+          desc: "Los agentes ejecutan reconocimiento, validación e informes, acumulando resultados en el grafo.",
+        },
       ],
     },
-    footer: { project: "Edición coreana de ARTEX", note: "Consola ofensiva autónoma · solo dentro del alcance autorizado", license: "Licencia: AGPL-3.0", source: "Repositorio", downloads: "Guía de descarga" },
+    footer: {
+      project: "Edición coreana de ARTEX",
+      note: "Consola ofensiva autónoma · solo dentro del alcance autorizado",
+      license: "Licencia: AGPL-3.0",
+      source: "Repositorio",
+      downloads: "Guía de descarga",
+    },
   },
   zh: {
-    nav: { features: "功能", console: "攻击控制台", install: "安装", security: "安全与声明", open: "打开控制台", language: "显示语言" },
+    nav: {
+      features: "功能",
+      console: "攻击控制台",
+      install: "安装",
+      security: "安全与声明",
+      open: "打开控制台",
+      language: "显示语言",
+    },
     hero: {
       badge: "AGPL-3.0 · 自主渗透控制台",
       title: "自己设定目标，一路打到底的渗透测试",
@@ -294,7 +346,13 @@ const content = {
         { title: "自主渗透", desc: "智能体自主执行侦察、验证与报告，结果沉淀到图中。" },
       ],
     },
-    footer: { project: "ARTEX 韩语版", note: "自主渗透控制台 · 仅在授权范围内使用", license: "许可证：AGPL-3.0", source: "源码仓库", downloads: "下载说明" },
+    footer: {
+      project: "ARTEX 韩语版",
+      note: "自主渗透控制台 · 仅在授权范围内使用",
+      license: "许可证：AGPL-3.0",
+      source: "源码仓库",
+      downloads: "下载说明",
+    },
   },
 };
 

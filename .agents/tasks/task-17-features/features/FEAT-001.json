@@ -2,7 +2,7 @@
   "id": "FEAT-001",
   "type": "feat",
   "description": "P1 features — CVSS v3.1 auto-scoring + PoC gate, and LLM observability /api/llm/stats endpoint. These two are grouped because CVSS touches DB schema + finding recorder + prompt, while LLM stats only adds a read endpoint on existing llm_usage data (zero schema change). Both are foundational P1 items with no dependency on later FEATs.",
-  "status": "pending",
+  "status": "done",
   "steps": [
     "1. DB schema: Add `cvss_vector TEXT NOT NULL DEFAULT ''` and `cvss_score NUMERIC(4,1) NOT NULL DEFAULT 0` to the findings table in db/schema.sql using `ALTER TABLE findings ADD COLUMN IF NOT EXISTS` pattern. Also add `llm_usage` worker-level latency aggregation index: `CREATE INDEX IF NOT EXISTS idx_llm_usage_worker ON llm_usage(worker, ts DESC);`",
     "2. db/findings.go: Add cvss_vector and cvss_score fields to DBFinding struct. Update findingSelectCols constant to include `f.cvss_vector, COALESCE(f.cvss_score, 0)`. Update scanFindings to scan these two new fields. Update AddFinding signature to accept cvssVector string, cvssScore float64 and pass them to the INSERT.",
@@ -31,5 +31,5 @@
     "go test -run TestCalcCVSS31Score ./db/... (add a unit test for the calculator)"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "done. PoC 게이트는 'info' 대신 'low'로 강등(ValidSeverity·UI 집계가 4단계만 지원). CVSS는 findings 행과 탐색 노드 payload 양쪽에 저장해 보고서에 표시됨."
 }

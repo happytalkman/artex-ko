@@ -21,6 +21,7 @@ func TestProfileRetryRoundTrip(t *testing.T) {
 		Empty:   RetryRule{Attempts: -1},
 		Stream:  RetryRule{IntervalMS: 250},
 	}
+	clearTestProfileName(d, "t-retry-roundtrip")
 	id, err := d.SaveProfile(&LLMProfile{
 		Name: "t-retry-roundtrip", Format: "openai", Model: "m", APIKey: "k", Retry: want,
 	})
@@ -73,6 +74,7 @@ func TestProfileRetryClampedOnSave(t *testing.T) {
 	}
 	defer d.Close()
 
+	clearTestProfileName(d, "t-retry-clamp")
 	id, err := d.SaveProfile(&LLMProfile{
 		Name: "t-retry-clamp", Format: "openai", Model: "m", APIKey: "k",
 		Retry: RetryOverride{Connect: RetryRule{Attempts: -99, IntervalMS: -5}},

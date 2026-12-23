@@ -334,7 +334,8 @@
   "nav": {
     "group": {
       "function": "기능",
-      "system": "시스템"
+      "system": "시스템",
+      "extension": "확장"
     },
     "item": {
       "agents": "에이전트",
@@ -357,7 +358,20 @@
       "tasks": "작업",
       "tools": "도구",
       "traffic": "트래픽",
-      "workspace": "작업 공간"
+      "workspace": "작업 공간",
+      "remediation": "조치 보드",
+      "ci-gate": "CI 게이트",
+      "api-tokens": "API 토큰",
+      "scan-import": "결과 가져오기",
+      "cve-intel": "CVE 정보",
+      "standards": "표준 매핑",
+      "scan-compare": "검사 비교",
+      "guidance": "조치 안내집",
+      "sla": "처리 기한",
+      "sbom": "SBOM 점검",
+      "kev-watch": "KEV 감시",
+      "asset-changes": "자산 변화",
+      "wstg": "WSTG 점검표"
     }
   },
   "notFound": {
@@ -803,6 +817,12 @@
         },
         "companyFallback": "기업 #{id}",
         "inherited": "상속",
+        "enforce": {
+          "label": "범위 강제",
+          "desc": "켜면 워커의 도구 호출이 이 작업에 직접 추가한 대상만 접근합니다. 범위 밖 대상만 있는 호출은 차단되고, 범위 안 대상과 섞인 호출은 승인을 요청합니다. 등록된 범위가 없으면 모든 대상 접근이 차단됩니다.",
+          "basisManual": "직접 추가한 범위를 기준으로 강제하고 있습니다.",
+          "basisAgent": "직접 추가한 범위가 없어 에이전트가 등록한 범위를 대신 사용합니다. 허가받은 대상을 직접 추가하면 그 대상만 강제합니다."
+        },
         "empty": "테스트 범위가 없습니다. 추가하면 자산 커버리지의 분모로 쓸 수 있습니다."
       },
       "heartbeat": {
@@ -3878,6 +3898,342 @@
       "sec": "{n}초",
       "min": "{n}분",
       "hour": "{n}시간"
+    }
+  },
+  "extension": {
+    "shortcut": {
+      "remediation": "취약점을 조치 단위로 묶어 급한 순서대로 관리합니다",
+      "ci-gate": "기준을 넘는 취약점이 있으면 빌드를 막습니다",
+      "api-tokens": "자동화에 쓰는 읽기 전용 토큰을 발급합니다",
+      "scan-import": "다른 스캐너의 결과 파일을 취약점으로 등록합니다",
+      "cve-intel": "실제로 악용되고 있는 CVE인지 확인합니다",
+      "standards": "OWASP Top 10과 ATT&CK 기준으로 정리합니다",
+      "scan-compare": "두 작업 사이에 새로 생기거나 사라진 취약점을 봅니다",
+      "guidance": "우리 팀의 조치 방법을 적어 조치 보드에 표시합니다",
+      "sla": "심각도별 처리 기한과 늦어진 항목을 확인합니다",
+      "sbom": "사용 중인 라이브러리에 알려진 취약점이 있는지 찾습니다",
+      "kev-watch": "우리가 쓰는 제품이 실제로 공격받고 있는지 확인합니다",
+      "asset-changes": "새로 나타나거나 더는 보이지 않는 자산을 봅니다",
+      "wstg": "작업마다 점검한 것과 남은 것을 기록합니다"
+    },
+    "severity": {
+      "critical": "심각",
+      "high": "높음",
+      "medium": "중간",
+      "low": "낮음"
+    },
+    "tier": {
+      "T1": "즉시 조치",
+      "T2": "빠른 조치",
+      "T3": "계획 조치",
+      "T4": "추적 관찰"
+    },
+    "state": {
+      "todo": "대기",
+      "doing": "조치 중",
+      "verify": "검증 필요",
+      "done": "완료"
+    },
+    "factor": {
+      "confidence": "실재 가능성",
+      "likelihood": "악용 가능성",
+      "impact": "영향",
+      "reach": "접근 가능성"
+    },
+    "board": {
+      "title": "조치 보드",
+      "desc": "같은 수정으로 해결되는 취약점을 묶고, 실재·악용 가능성과 영향, 접근 가능성으로 순위를 매깁니다.",
+      "task": "작업",
+      "allTasks": "전체 작업",
+      "showClosed": "해결된 항목도 보기",
+      "priority": "우선순위",
+      "fix": "조치 항목",
+      "severity": "심각도",
+      "open": "미해결/전체",
+      "state": "진행 상태",
+      "assignee": "담당자",
+      "due": "기한",
+      "note": "메모",
+      "target": "대상",
+      "empty": "조치할 취약점이 없습니다",
+      "stillOpen": "취약점이 아직 열려 있음",
+      "whyRank": "순위 근거",
+      "howToFix": "조치 방법",
+      "findings": "포함된 취약점",
+      "isOpen": "미해결",
+      "isClosed": "해결됨",
+      "closeHint": "진행 상태를 바꿔도 취약점 상태는 바뀌지 않습니다. 재검증한 뒤 취약점 메뉴에서 닫아 주세요.",
+      "copy": "이슈용으로 복사",
+      "save": "저장",
+      "saved": "저장했습니다",
+      "kev": "실제 공격에 쓰이는 CVE로 CISA 목록에 올라 있습니다."
+    },
+    "guidance": {
+      "injection": "입력값을 쿼리나 명령 문자열에 이어 붙이지 말고 매개변수 바인딩이나 인자 배열로 전달합니다. 실행 계정의 권한도 최소로 줄입니다.",
+      "xss": "출력 위치에 맞게 이스케이프하고, HTML 입력이 꼭 필요하면 검증된 정제 라이브러리를 씁니다. CSP를 추가 방어로 적용합니다.",
+      "csrf": "상태를 바꾸는 요청에 CSRF 토큰을 검증하고 세션 쿠키에 SameSite를 설정합니다.",
+      "ssrf": "허용한 호스트로만 요청을 보내고, 이름 해석 후의 IP가 내부망이나 메타데이터 주소면 차단합니다. 리디렉션도 매번 다시 검사합니다.",
+      "path": "사용자 입력을 경로로 쓰지 말고 서버가 정한 식별자로 파일을 찾습니다. 경로를 정규화한 뒤 허용 디렉터리 안인지 확인합니다.",
+      "upload": "파일 형식을 내용으로 검증하고, 서버가 정한 이름으로 웹 루트 밖에 저장합니다. 업로드 폴더에서는 실행을 막습니다.",
+      "access": "요청마다 서버에서 사용자가 해당 자원에 권한이 있는지 확인하고, 기본값은 거부로 둡니다. 불필요한 권한과 SUID 비트는 제거합니다.",
+      "auth": "기본·약한 비밀번호를 바꾸고 로그인 시도를 제한하며 다중 인증을 적용합니다. 세션과 토큰은 짧게 유지하고 서명을 검증합니다.",
+      "disclosure": "외부에서 볼 필요가 없는 파일과 오류 상세를 차단합니다. 노출된 키나 비밀번호는 지우는 데 그치지 말고 즉시 교체합니다.",
+      "config": "쓰지 않는 기능과 기본 설정을 끄고 권장 보안 헤더와 TLS 설정을 적용합니다. 같은 설정을 다른 서버에도 반영합니다.",
+      "dependency": "공급사가 수정한 버전으로 올립니다. 바로 올릴 수 없으면 공급사 완화책을 적용하고 노출 범위를 줄입니다.",
+      "other": "이 유형에 맞는 기본 안내가 없습니다. 취약점 상세의 증거와 보고서를 확인해 원인을 고친 뒤 재검증합니다.",
+      "crypto": "안전하지 않은 암호 방식과 프로토콜을 끄고 TLS 1.2 이상과 유효한 인증서를 씁니다. 비밀번호는 bcrypt나 Argon2 같은 전용 해시로 저장합니다."
+    },
+    "gate": {
+      "title": "CI 게이트",
+      "desc": "ARTEX 작업 결과를 기준으로 빌드를 통과시킬지 판정합니다. 검사를 새로 시작하지는 않습니다.",
+      "noTasks": "먼저 작업을 만들어 주세요",
+      "policy": "차단 기준",
+      "task": "작업",
+      "failOn": "차단할 최소 심각도",
+      "max": "허용 개수",
+      "verifiedOnly": "확인되거나 재현된 취약점만 계산",
+      "result": "현재 판정",
+      "verdict": {
+        "pass": "통과",
+        "fail": "차단",
+        "incomplete": "검사 미완료"
+      },
+      "verdictDesc": {
+        "pass": "허용 기준을 넘는 미해결 취약점이 없습니다.",
+        "fail": "아래 취약점이 허용 기준을 넘어 빌드가 실패합니다.",
+        "incomplete": "작업이 끝나지 않아 안전하다고 판단할 수 없습니다. 이 상태에서도 빌드는 실패합니다."
+      },
+      "more": "외 {count}건",
+      "connect": "파이프라인에 연결",
+      "stepToken": "CI 권한 토큰을 발급해 파이프라인 비밀 값 ARTEX_TOKEN으로 등록합니다.",
+      "openTokens": "API 토큰 열기",
+      "stepRunner": "주소가 127.0.0.1이면 이 컴퓨터에 설치한 셀프 호스티드 러너에서만 연결됩니다. 외부인이 PR을 보낼 수 있는 공개 저장소에서는 이 러너를 쓰지 마세요.",
+      "stepTask": "새로 검사하면 작업 번호가 바뀌므로 task 값도 함께 바꿔 주세요.",
+      "copy": "코드 복사"
+    },
+    "token": {
+      "title": "API 토큰",
+      "desc": "관리자 비밀번호 없이 스크립트에서 결과를 읽을 때 씁니다. 설정을 바꾸거나 작업을 실행할 수는 없습니다.",
+      "name": "이름",
+      "namePlaceholder": "예: github-actions",
+      "scope": "권한",
+      "scopes": {
+        "ci": "CI 판정·SARIF",
+        "report": "CI + 보고서·조치 목록"
+      },
+      "expires": "만료",
+      "days": "{count}일",
+      "create": "토큰 발급",
+      "status": "상태",
+      "lastUsed": "마지막 사용",
+      "action": "동작",
+      "states": {
+        "active": "사용 중",
+        "expired": "만료됨",
+        "revoked": "폐기됨"
+      },
+      "empty": "발급한 토큰이 없습니다",
+      "revoke": "폐기",
+      "revoked": "토큰을 폐기했습니다",
+      "revokeTitle": "{name} 토큰을 폐기할까요?",
+      "revokeDesc": "이 토큰을 쓰는 스크립트는 바로 접근이 막히며 되돌릴 수 없습니다.",
+      "cancel": "취소",
+      "createdTitle": "토큰을 발급했습니다",
+      "createdDesc": "지금만 볼 수 있습니다. 창을 닫기 전에 복사해 안전한 곳에 보관하세요.",
+      "copy": "토큰 복사"
+    },
+    "import": {
+      "title": "결과 가져오기",
+      "desc": "다른 스캐너의 결과 파일을 취약점으로 등록합니다. SARIF, Nuclei JSON/JSONL, ZAP JSON 파일을 지원합니다.",
+      "task": "등록할 작업",
+      "noTask": "작업에 연결하지 않음",
+      "file": "결과 파일",
+      "hint": "파일을 고르면 등록할 내용을 먼저 보여 줍니다. 최대 20MB, 5000건까지 가져올 수 있습니다.",
+      "tooLarge": "파일이 20MB를 넘습니다",
+      "found": "{tool} 파일에서 새 취약점 {added}건을 찾았습니다. 이미 있는 {duplicate}건과 정보성 {info}건은 제외합니다.",
+      "done": "취약점 {added}건을 등록했습니다. 이미 있는 {duplicate}건과 정보성 {info}건은 제외했습니다.",
+      "severity": "심각도",
+      "name": "이름",
+      "class": "유형",
+      "more": "외 {count}건",
+      "submit": "{count}건 등록",
+      "openBoard": "조치 보드 열기"
+    },
+    "cve": {
+      "title": "CVE 정보",
+      "desc": "CVE가 실제 공격에 쓰이는지 확인합니다. 조회한 결과는 조치 보드의 순위에 반영됩니다.",
+      "lookup": "CVE 조회",
+      "refresh": "취약점의 CVE 모두 갱신",
+      "privacy": "버튼을 눌렀을 때만 외부에 연결합니다. FIRST(EPSS)에는 CVE 번호만 보내고, CISA 목록은 전체를 내려받습니다.",
+      "kev": "실제 악용 (CISA KEV)",
+      "epss": "30일 내 악용 확률 (EPSS)",
+      "findings": "미해결 취약점",
+      "fetched": "조회 시각",
+      "exploited": "악용됨",
+      "ransomware": "랜섬웨어에 악용됨",
+      "notListed": "목록에 없음",
+      "unknown": "조회 전",
+      "updated": "CVE 정보를 갱신했습니다",
+      "empty": "CVE가 적힌 취약점이 없습니다. 위에서 번호를 직접 조회할 수 있습니다."
+    },
+    "standards": {
+      "title": "표준 매핑",
+      "desc": "미해결 취약점을 OWASP Top 10과 MITRE ATT&CK 기준으로 정리합니다.",
+      "task": "작업",
+      "allTasks": "전체 작업",
+      "download": "ATT&CK Navigator 레이어 받기",
+      "noAttack": "연결되는 기법이 없습니다",
+      "note": "취약점 유형 이름으로 추정한 결과이므로 보고서에 쓰기 전에 확인해 주세요. 0건은 해당 항목이 안전하다는 뜻이 아닙니다.",
+      "unmapped": "분류하지 못한 취약점: {ids}"
+    },
+    "compare": {
+      "title": "검사 비교",
+      "desc": "같은 대상을 검사한 두 작업의 미해결 취약점을 비교합니다.",
+      "base": "이전 작업",
+      "head": "이후 작업",
+      "choose": "비교할 작업 두 개를 선택해 주세요",
+      "unfinished": "완료되지 않은 작업이 있어 결과가 바뀔 수 있습니다.",
+      "kind": {
+        "new": "새로 생김",
+        "gone": "보이지 않음",
+        "same": "그대로"
+      },
+      "change": "변화",
+      "name": "취약점",
+      "severity": "심각도",
+      "empty": "두 작업 모두 미해결 취약점이 없습니다",
+      "note": "‘보이지 않음’은 고쳐졌거나, 이후 작업이 그 부분을 검사하지 않았거나, 이후 작업에서 이미 닫힌 경우입니다. 재검증으로 확인해 주세요."
+    },
+    "library": {
+      "title": "조치 안내집",
+      "desc": "우리 팀의 조치 방법을 적어 두면 같은 유형의 취약점이 조치 보드에 뜰 때 함께 보여 줍니다.",
+      "add": "안내 추가",
+      "edit": "안내 수정",
+      "remove": "삭제",
+      "save": "저장",
+      "cancel": "취소",
+      "keyword": "키워드",
+      "keywordHint": "취약점의 유형이나 이름에 키워드가 들어 있으면 이 안내를 보여 줍니다. 대소문자는 구분하지 않습니다.",
+      "name": "제목",
+      "body": "조치 방법",
+      "empty": "작성한 안내가 없습니다",
+      "saved": "저장했습니다",
+      "removed": "삭제했습니다",
+      "removeTitle": "‘{name}’ 안내를 삭제할까요?",
+      "removeDesc": "조치 보드에서도 사라지며 되돌릴 수 없습니다."
+    },
+    "sla": {
+      "title": "처리 기한",
+      "desc": "심각도마다 며칠 안에 고칠지 정하고 늦어진 항목을 확인합니다.",
+      "daysFor": "{severity} (일)",
+      "save": "기한 저장",
+      "saved": "저장했습니다",
+      "overdue": "기한 지남",
+      "soon": "7일 안에 마감",
+      "ontrack": "여유 있음",
+      "due": "기한",
+      "fix": "조치 항목",
+      "severity": "심각도",
+      "assignee": "담당자",
+      "late": "{count}일 지남",
+      "left": "{count, plural, =0 {오늘 마감} other {#일 남음}}",
+      "manual": "보드에서 지정",
+      "policy": "심각도 기준",
+      "empty": "미해결 조치 항목이 없습니다",
+      "note": "조치 보드에 적은 기한이 우선합니다. 없으면 취약점을 발견한 날부터 계산합니다."
+    },
+    "sbom": {
+      "title": "SBOM 점검",
+      "desc": "SBOM 파일에 적힌 라이브러리를 OSV에서 조회해 알려진 취약점을 찾습니다. CycloneDX JSON, SPDX 2 JSON, package-lock.json 파일을 지원합니다.",
+      "task": "등록할 작업",
+      "noTask": "작업에 연결하지 않음",
+      "file": "SBOM 파일",
+      "hint": "조회와 등록 버튼을 누를 때마다 패키지 이름과 버전을 OSV(osv.dev)로 보냅니다. 사내 전용 패키지 이름이 들어 있다면 먼저 지워 주세요.",
+      "tooLarge": "파일이 20MB를 넘습니다",
+      "found": "패키지 {packages}개를 조회해 새 취약점 {added}건을 찾았습니다. 이미 있는 {duplicate}건은 제외합니다. 버전이나 패키지 주소가 없어 조회하지 못한 항목은 {skipped}개입니다.",
+      "done": "취약점 {added}건을 등록했습니다. 이미 있는 {duplicate}건은 제외했습니다.",
+      "severity": "심각도",
+      "name": "이름",
+      "class": "유형",
+      "more": "외 {count}건",
+      "submit": "{count}건 등록",
+      "openBoard": "조치 보드 열기",
+      "check": "OSV에서 조회"
+    },
+    "kevWatch": {
+      "title": "KEV 감시",
+      "desc": "쓰고 있는 제품을 적어 두면 CISA가 '실제로 악용됨'으로 공개한 취약점 중 해당하는 것을 보여 줍니다.",
+      "product": "제품",
+      "placeholder": "예: Cisco IOS",
+      "add": "제품 추가",
+      "remove": "{name} 삭제",
+      "refresh": "CISA 목록 갱신",
+      "updated": "CISA 목록을 갱신했습니다",
+      "privacy": "갱신 버튼을 누를 때만 CISA 목록을 내려받습니다. 적은 제품 이름은 밖으로 보내지 않습니다.",
+      "checked": "마지막 갱신 {time}, 전체 {total}건.",
+      "addedOn": "등재일",
+      "vulnerability": "취약점",
+      "recent": "30일 이내",
+      "ransomware": "랜섬웨어",
+      "notLoaded": "아직 CISA 목록을 받지 않았습니다. 'CISA 목록 갱신'을 눌러 주세요.",
+      "noKeywords": "감시할 제품을 추가해 주세요",
+      "noMatch": "적은 제품과 일치하는 항목이 없습니다. 제품 이름은 영문으로 적어 주세요."
+    },
+    "assetChanges": {
+      "title": "자산 변화",
+      "desc": "정한 기간에 새로 발견한 자산과 그동안 다시 보이지 않은 자산을 보여 줍니다.",
+      "period": "기간",
+      "days": "최근 {count}일",
+      "new": "새로 발견됨",
+      "stale": "보이지 않음",
+      "asset": "자산",
+      "found": "발견 시각",
+      "lastSeen": "마지막 확인",
+      "empty": "해당하는 자산이 없습니다",
+      "more": "외 {count}개",
+      "note": "‘보이지 않음’은 자산이 사라졌다는 뜻이 아닙니다. 그 기간에 다시 검사하지 않은 자산도 여기에 나옵니다.",
+      "type": {
+        "root_domain": "루트 도메인",
+        "subdomain": "서브도메인",
+        "ip": "IP",
+        "app": "앱",
+        "service": "서비스",
+        "endpoint": "엔드포인트"
+      }
+    },
+    "wstg": {
+      "title": "WSTG 점검표",
+      "desc": "OWASP 웹 보안 테스트 가이드를 기준으로 작업마다 점검 결과를 기록합니다.",
+      "task": "작업",
+      "noTasks": "먼저 작업을 만들어 주세요",
+      "onlyOpen": "남은 항목만 보기",
+      "copy": "점검표 복사",
+      "status": {
+        "open": "미점검",
+        "pass": "문제 없음",
+        "fail": "문제 있음",
+        "na": "해당 없음"
+      },
+      "result": "결과",
+      "note": "메모",
+      "progress": "{total}개 중 {done}개를 기록했습니다.",
+      "agent": "에이전트가 살펴봄",
+      "agentHint": "로봇 표시는 에이전트가 해당 항목의 점검 지침을 열었다는 뜻이며, 점검이 끝났다는 뜻은 아닙니다.",
+      "source": "항목 이름: OWASP WSTG, CC BY-SA 4.0",
+      "group": {
+        "INFO": "정보 수집",
+        "CONF": "설정과 배포",
+        "IDNT": "계정 관리",
+        "ATHN": "인증",
+        "AUTHZ": "권한",
+        "SESS": "세션 관리",
+        "INPV": "입력값 검증",
+        "ERRH": "오류 처리",
+        "CRYP": "암호화",
+        "BUSL": "업무 로직",
+        "CLNT": "클라이언트",
+        "APIT": "API"
+      }
     }
   }
 }

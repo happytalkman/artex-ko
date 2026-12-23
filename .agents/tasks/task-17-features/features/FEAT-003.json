@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "feat",
   "description": "P1/P2 skill files — Linux LPE, Whitebox Analysis, GraphQL audit, WebSocket fuzz, Cloud audit. All five are purely SKILL.md + script files under skills/ — no Go code changes. They are independent of each other and of other FEATs. Grouped as one FEAT because the pattern is identical for all five.",
-  "status": "pending",
+  "status": "done",
   "steps": [
     "1. Create skills/linux-lpe/SKILL.md with frontmatter `name: linux-lpe`, `description: 호스트 쉘 획득 후 Linux 권한 상승 경로를 체계적으로 탐색한다`. Include sections: Overview, Checklist (SUID binaries, sudo misconfigs, cron jobs, PATH hijacking, writable /etc/passwd, kernel exploits via uname -r CVE lookup, capabilities, NFS, Docker socket), Scripts usage guide referencing scripts/linpeas_parse.py, Completion criteria (root shell or proof of privilege escalation).",
     "2. Create skills/linux-lpe/scripts/linpeas_parse.py — a Python script that accepts LinPEAS output on stdin or as a file argument and prints a prioritized list of exploitation vectors. Parse sections: SUID files, sudo -l output, crontab entries, writable files in PATH, kernel version. Output JSON array of {category, detail, priority: high/medium/low}.",
@@ -35,5 +35,5 @@
     "go build ./... — no errors"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "done. 스킬 5종(linux-lpe·whitebox-analysis·graphql-audit·websocket-fuzz·cloud-audit) + playwright-cli TOTP 참고/스크립트. 스크립트는 샘플 입력으로 동작 확인, totp.py 는 RFC 6238 SHA1/256/512 벡터 일치, 전 스킬이 norma skill.LoadDir 로 name·description 정상 로드. 덧붙여 scopesentry SKILL.md 의 깨진 frontmatter(`## name:`)를 원래 값으로 복구 — 깨진 상태에선 description 이 비고 첫 `---` 전 43줄이 본문에서 빠졌음."
 }

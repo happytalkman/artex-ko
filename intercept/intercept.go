@@ -87,6 +87,13 @@ func taskInfoFromCtx(ctx context.Context) (taskID, agentName string) {
 	return "", ""
 }
 
+// TaskIDFromContext extracts the task ID injected by WithTaskContext ("" when
+// the call does not belong to a task, as in a chat session).
+func TaskIDFromContext(ctx context.Context) string {
+	taskID, _ := taskInfoFromCtx(ctx)
+	return taskID
+}
+
 func taskEmitFromCtx(ctx context.Context) func(db.Activity) {
 	f, _ := ctx.Value(taskEmitCtxKey).(func(db.Activity))
 	return f
@@ -402,6 +409,14 @@ func (i *Interceptor) getSettingChoice(key, def string, allowed ...string) strin
 // GetJudgeConfig returns the resolved judge configuration for the API/UI. Prompt
 // is the effective prompt (built-in template when unset), so the UI can prefill.
 func (i *Interceptor) GetJudgeConfig() JudgeConfig { return i.judgeConfig() }
+
+// AskTimeout returns the human-approval timeout the fallback judge is configured
+// with. A caller raising an approval request outside the rule table reuses it,
+// so platform-raised and model-raised requests wait alike.
+func (i *Interceptor) AskTimeout() (seconds int, timeoutAction string) {
+	cfg := i.judgeConfig()
+	return cfg.AskTimeoutSeconds, cfg.AskTimeoutAction
+}
 
 // SetJudgeConfig persists the judge configuration. An empty Prompt clears the
 // override (the built-in template is used again).
