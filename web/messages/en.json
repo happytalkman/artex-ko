@@ -361,7 +361,13 @@
       "workspace": "Workspace",
       "remediation": "Remediation board",
       "ci-gate": "CI gate",
-      "api-tokens": "API tokens"
+      "api-tokens": "API tokens",
+      "scan-import": "Import results",
+      "cve-intel": "CVE intel",
+      "standards": "Standards",
+      "scan-compare": "Compare scans",
+      "guidance": "Fix library",
+      "sla": "Deadlines"
     }
   },
   "notFound": {
@@ -3894,7 +3900,13 @@
     "shortcut": {
       "remediation": "Groups findings by fix and ranks them by urgency",
       "ci-gate": "Blocks a build when findings exceed your limit",
-      "api-tokens": "Issues read-only tokens for automation"
+      "api-tokens": "Issues read-only tokens for automation",
+      "scan-import": "Turn other scanners' result files into findings",
+      "cve-intel": "See which CVEs are being exploited",
+      "standards": "Sort findings by OWASP Top 10 and ATT&CK",
+      "scan-compare": "See what appeared or disappeared between two tasks",
+      "guidance": "Write your team's fixes and show them on the board",
+      "sla": "Set deadlines by severity and see what is late"
     },
     "severity": {
       "critical": "Critical",
@@ -3945,7 +3957,8 @@
       "closeHint": "Changing progress does not change the findings. Retest them, then close them on the Findings page.",
       "copy": "Copy as issue",
       "save": "Save",
-      "saved": "Saved"
+      "saved": "Saved",
+      "kev": "CISA lists this CVE as exploited in real attacks."
     },
     "guidance": {
       "injection": "Pass input through bound parameters or argument arrays instead of joining it into queries or commands. Give the executing account the least privilege.",
@@ -3959,7 +3972,8 @@
       "disclosure": "Block files and error details that outsiders do not need. Rotate any exposed key or password at once; removing it is not enough.",
       "config": "Turn off unused features and defaults, and apply the recommended security headers and TLS settings. Roll the same settings out to other servers.",
       "dependency": "Upgrade to the version the vendor fixed. If you cannot yet, apply the vendor's mitigation and reduce exposure.",
-      "other": "There is no standard guidance for this class. Review the evidence and report on the finding, fix the cause and retest."
+      "other": "There is no standard guidance for this class. Review the evidence and report on the finding, fix the cause and retest.",
+      "crypto": "Turn off weak ciphers and protocols, and use TLS 1.2 or later with a valid certificate. Store passwords with a dedicated hash such as bcrypt or Argon2."
     },
     "gate": {
       "title": "CI gate",
@@ -4019,6 +4033,106 @@
       "createdTitle": "Token created",
       "createdDesc": "This is shown only once. Copy it somewhere safe before closing.",
       "copy": "Copy token"
+    },
+    "import": {
+      "title": "Import results",
+      "desc": "Turn another scanner's result file into findings. SARIF, Nuclei JSON/JSONL and ZAP JSON are supported.",
+      "task": "Task",
+      "noTask": "No task",
+      "file": "Result file",
+      "hint": "Choosing a file shows a preview first. Up to 20 MB and 5000 results.",
+      "tooLarge": "The file is larger than 20 MB",
+      "found": "New findings in this {tool} file: {added}. Skipped: {duplicate} already present, {info} informational.",
+      "done": "Findings added: {added}. Skipped: {duplicate} already present, {info} informational.",
+      "severity": "Severity",
+      "name": "Name",
+      "class": "Class",
+      "more": "and {count} more",
+      "submit": "Add {count}",
+      "openBoard": "Open the fix board"
+    },
+    "cve": {
+      "title": "CVE intel",
+      "desc": "Check whether a CVE is used in real attacks. The results feed into the fix board's ranking.",
+      "lookup": "Look up CVE",
+      "refresh": "Update all CVEs in findings",
+      "privacy": "ARTEX connects out only when you press a button. FIRST (EPSS) receives CVE ids only; the CISA list is downloaded whole.",
+      "kev": "Exploited (CISA KEV)",
+      "epss": "Exploit chance, 30 days (EPSS)",
+      "findings": "Open findings",
+      "fetched": "Checked",
+      "exploited": "Exploited",
+      "ransomware": "Used by ransomware",
+      "notListed": "Not listed",
+      "unknown": "Not checked",
+      "updated": "CVE data updated",
+      "empty": "No finding names a CVE. You can look one up above."
+    },
+    "standards": {
+      "title": "Standards",
+      "desc": "Open findings sorted by OWASP Top 10 and MITRE ATT&CK.",
+      "task": "Task",
+      "allTasks": "All tasks",
+      "download": "Download ATT&CK Navigator layer",
+      "noAttack": "No matching technique",
+      "note": "The mapping is inferred from the class name, so check it before using it in a report. Zero does not mean the item is safe.",
+      "unmapped": "Not classified: {ids}"
+    },
+    "compare": {
+      "title": "Compare scans",
+      "desc": "Compare the open findings of two tasks that scanned the same target.",
+      "base": "Earlier task",
+      "head": "Later task",
+      "choose": "Choose two tasks to compare",
+      "unfinished": "A task has not finished, so the result may change.",
+      "kind": {
+        "new": "New",
+        "gone": "Not seen",
+        "same": "Unchanged"
+      },
+      "change": "Change",
+      "name": "Finding",
+      "severity": "Severity",
+      "empty": "Neither task has open findings",
+      "note": "“Not seen” can mean it was fixed, the later task did not test it, or it was already closed there. Confirm with a retest."
+    },
+    "library": {
+      "title": "Fix library",
+      "desc": "Write down how your team fixes a problem, and the fix board shows it beside matching findings.",
+      "add": "Add note",
+      "edit": "Edit note",
+      "remove": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "keyword": "Keyword",
+      "keywordHint": "The note appears when a finding's class or name contains the keyword. Case is ignored.",
+      "name": "Title",
+      "body": "How to fix",
+      "empty": "No notes yet",
+      "saved": "Saved",
+      "removed": "Deleted",
+      "removeTitle": "Delete “{name}”?",
+      "removeDesc": "It also disappears from the fix board and cannot be restored."
+    },
+    "sla": {
+      "title": "Deadlines",
+      "desc": "Set how many days each severity may stay open and see what is late.",
+      "daysFor": "{severity} (days)",
+      "save": "Save",
+      "saved": "Saved",
+      "overdue": "Overdue",
+      "soon": "Due within 7 days",
+      "ontrack": "On track",
+      "due": "Due",
+      "fix": "Fix",
+      "severity": "Severity",
+      "assignee": "Assignee",
+      "late": "{count, plural, one {# day late} other {# days late}}",
+      "left": "{count, plural, =0 {due today} one {# day left} other {# days left}}",
+      "manual": "set on the board",
+      "policy": "by severity",
+      "empty": "Nothing left to fix",
+      "note": "A due date set on the fix board wins. Otherwise the days count from when the finding was recorded."
     }
   }
 }

@@ -47,7 +47,7 @@ func Evaluate(findings []*db.DBFinding, retests map[int64]string, finished bool,
 			continue
 		}
 		_, target := groupKey(f)
-		res.Blocking = append(res.Blocking, score(f, target, retests[f.ID]))
+		res.Blocking = append(res.Blocking, score(f, target, retests[f.ID], nil))
 	}
 	switch {
 	case len(res.Blocking) > policy.Max:

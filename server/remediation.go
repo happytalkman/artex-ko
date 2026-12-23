@@ -59,8 +59,13 @@ func (s *Server) listRemediations(w http.ResponseWriter, r *http.Request) {
 		extStoreError(w, err)
 		return
 	}
+	intel, err := remediationIntel(pg)
+	if err != nil {
+		extStoreError(w, err)
+		return
+	}
 	items := []remediationItem{}
-	for _, g := range remediation.Build(findings, retests) {
+	for _, g := range remediation.Build(findings, retests, intel) {
 		it := remediationItem{Group: g, State: "todo"}
 		if st, ok := states[g.Key]; ok {
 			it.State, it.Assignee, it.DueOn, it.Note = st.State, st.Assignee, st.DueOn, st.Note
@@ -105,7 +110,7 @@ func (s *Server) saveRemediation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	known := false
-	for _, g := range remediation.Build(findings, retests) {
+	for _, g := range remediation.Build(findings, retests, nil) {
 		known = known || g.Key == st.Key
 	}
 	if !known {

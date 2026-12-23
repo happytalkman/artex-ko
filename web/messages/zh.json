@@ -361,7 +361,13 @@
       "workspace": "工作空间",
       "remediation": "修复看板",
       "ci-gate": "CI 门禁",
-      "api-tokens": "API 令牌"
+      "api-tokens": "API 令牌",
+      "scan-import": "导入结果",
+      "cve-intel": "CVE 情报",
+      "standards": "标准映射",
+      "scan-compare": "扫描对比",
+      "guidance": "修复指南",
+      "sla": "修复期限"
     }
   },
   "notFound": {
@@ -3894,7 +3900,13 @@
     "shortcut": {
       "remediation": "按修复项归并漏洞，并按紧急程度排序",
       "ci-gate": "漏洞超过标准时阻止构建",
-      "api-tokens": "签发用于自动化的只读令牌"
+      "api-tokens": "签发用于自动化的只读令牌",
+      "scan-import": "将其他扫描器的结果文件登记为漏洞",
+      "cve-intel": "查看哪些 CVE 正在被利用",
+      "standards": "按 OWASP Top 10 和 ATT&CK 归类",
+      "scan-compare": "查看两个任务之间新增或消失的漏洞",
+      "guidance": "编写团队的修复方法并显示在看板上",
+      "sla": "按严重程度设定期限并查看逾期项"
     },
     "severity": {
       "critical": "严重",
@@ -3945,7 +3957,8 @@
       "closeHint": "更改进度不会改变漏洞状态。请复测后在“发现”页面关闭。",
       "copy": "复制为 Issue",
       "save": "保存",
-      "saved": "已保存"
+      "saved": "已保存",
+      "kev": "CISA 已将该 CVE 列为在实际攻击中被利用。"
     },
     "guidance": {
       "injection": "使用参数绑定或参数数组传递输入，不要拼接到查询或命令中，并将执行账户权限降到最低。",
@@ -3959,7 +3972,8 @@
       "disclosure": "阻止外部访问不必要的文件和错误详情。已泄露的密钥或密码必须立即更换，仅删除是不够的。",
       "config": "关闭不用的功能和默认配置，应用推荐的安全响应头与 TLS 设置，并同步到其他服务器。",
       "dependency": "升级到供应商已修复的版本；暂时无法升级时，应用供应商缓解措施并减少暴露面。",
-      "other": "该类型暂无通用建议。请查看漏洞证据和报告，修复根因后复测。"
+      "other": "该类型暂无通用建议。请查看漏洞证据和报告，修复根因后复测。",
+      "crypto": "停用不安全的算法和协议，使用 TLS 1.2 及以上版本和有效证书。密码应使用 bcrypt 或 Argon2 等专用哈希存储。"
     },
     "gate": {
       "title": "CI 门禁",
@@ -4019,6 +4033,106 @@
       "createdTitle": "令牌已签发",
       "createdDesc": "仅显示一次。关闭前请复制并妥善保存。",
       "copy": "复制令牌"
+    },
+    "import": {
+      "title": "导入结果",
+      "desc": "将其他扫描器的结果文件登记为漏洞。支持 SARIF、Nuclei JSON/JSONL 和 ZAP JSON。",
+      "task": "登记到任务",
+      "noTask": "不关联任务",
+      "file": "结果文件",
+      "hint": "选择文件后会先显示预览。最多 20MB、5000 条结果。",
+      "tooLarge": "文件超过 20MB",
+      "found": "在 {tool} 文件中发现 {added} 条新漏洞。将跳过已存在的 {duplicate} 条和信息类 {info} 条。",
+      "done": "已登记 {added} 条漏洞。跳过已存在的 {duplicate} 条和信息类 {info} 条。",
+      "severity": "严重程度",
+      "name": "名称",
+      "class": "类型",
+      "more": "另有 {count} 条",
+      "submit": "登记 {count} 条",
+      "openBoard": "打开修复看板"
+    },
+    "cve": {
+      "title": "CVE 情报",
+      "desc": "查看 CVE 是否被用于实际攻击。查询结果会影响修复看板的排序。",
+      "lookup": "查询 CVE",
+      "refresh": "更新漏洞中的全部 CVE",
+      "privacy": "仅在点击按钮时连接外部。只向 FIRST（EPSS）发送 CVE 编号，CISA 列表则整体下载。",
+      "kev": "实际利用（CISA KEV）",
+      "epss": "30 天内被利用概率（EPSS）",
+      "findings": "未解决漏洞",
+      "fetched": "查询时间",
+      "exploited": "已被利用",
+      "ransomware": "被勒索软件利用",
+      "notListed": "未列入",
+      "unknown": "未查询",
+      "updated": "已更新 CVE 情报",
+      "empty": "没有包含 CVE 的漏洞。可在上方直接查询编号。"
+    },
+    "standards": {
+      "title": "标准映射",
+      "desc": "按 OWASP Top 10 和 MITRE ATT&CK 归类未解决的漏洞。",
+      "task": "任务",
+      "allTasks": "全部任务",
+      "download": "下载 ATT&CK Navigator 图层",
+      "noAttack": "没有对应的技术",
+      "note": "映射根据漏洞类型名称推断，用于报告前请核对。0 条并不表示该项安全。",
+      "unmapped": "未能归类的漏洞：{ids}"
+    },
+    "compare": {
+      "title": "扫描对比",
+      "desc": "比较针对同一目标的两个任务的未解决漏洞。",
+      "base": "较早的任务",
+      "head": "较晚的任务",
+      "choose": "请选择两个要比较的任务",
+      "unfinished": "有任务尚未完成，结果可能变化。",
+      "kind": {
+        "new": "新增",
+        "gone": "未再出现",
+        "same": "未变"
+      },
+      "change": "变化",
+      "name": "漏洞",
+      "severity": "严重程度",
+      "empty": "两个任务都没有未解决的漏洞",
+      "note": "“未再出现”可能表示已修复、较晚的任务未测试该处，或已在其中关闭。请通过复测确认。"
+    },
+    "library": {
+      "title": "修复指南",
+      "desc": "写下团队的修复方法，修复看板会在同类漏洞旁显示。",
+      "add": "添加指南",
+      "edit": "编辑指南",
+      "remove": "删除",
+      "save": "保存",
+      "cancel": "取消",
+      "keyword": "关键字",
+      "keywordHint": "漏洞类型或名称包含该关键字时显示此指南。不区分大小写。",
+      "name": "标题",
+      "body": "修复方法",
+      "empty": "尚无指南",
+      "saved": "已保存",
+      "removed": "已删除",
+      "removeTitle": "删除“{name}”？",
+      "removeDesc": "它也会从修复看板中消失，且无法恢复。"
+    },
+    "sla": {
+      "title": "修复期限",
+      "desc": "设定各严重程度的修复天数，并查看逾期项。",
+      "daysFor": "{severity}（天）",
+      "save": "保存期限",
+      "saved": "已保存",
+      "overdue": "已逾期",
+      "soon": "7 天内到期",
+      "ontrack": "时间充裕",
+      "due": "期限",
+      "fix": "修复项",
+      "severity": "严重程度",
+      "assignee": "负责人",
+      "late": "逾期 {count} 天",
+      "left": "{count, plural, =0 {今天到期} other {剩余 # 天}}",
+      "manual": "看板中指定",
+      "policy": "按严重程度",
+      "empty": "没有未解决的修复项",
+      "note": "优先采用修复看板中填写的期限；否则从发现漏洞之日起计算。"
     }
   }
 }

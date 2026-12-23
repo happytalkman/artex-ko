@@ -1,4 +1,4 @@
-// 확장 메뉴(조치 보드·CI 게이트·API 토큰)의 백엔드 클라이언트.
+// 확장 메뉴의 백엔드 클라이언트.
 import { http } from "@/lib/api";
 
 export type RemediationState = "todo" | "doing" | "verify" | "done";
@@ -13,6 +13,7 @@ export interface RemediationMember {
   retest: string;
   open: boolean;
   risk: number;
+  created_at: string;
 }
 
 export interface RemediationItem {
@@ -27,6 +28,7 @@ export interface RemediationItem {
   risk: number;
   factors: { confidence: number; likelihood: number; impact: number; reach: number };
   open_count: number;
+  kev: boolean;
   members: RemediationMember[];
   state: RemediationState;
   assignee: string;
@@ -60,6 +62,52 @@ export interface ApiToken {
   last_used_at: string | null;
 }
 
+export interface ImportResult {
+  tool: string;
+  added: number;
+  duplicate: number;
+  info: number;
+  preview: { vulnclass: string; name: string; severity: string; summary: string }[];
+}
+
+export interface CveRow {
+  cve: string;
+  findings: number[];
+  intel: { epss: number | null; kev: boolean; kev_name: string; ransomware: boolean; fetched_at: string } | null;
+}
+
+export interface StandardCount {
+  id: string;
+  findings: number[];
+  worst: string;
+}
+
+export interface Standards {
+  owasp: StandardCount[];
+  attack: StandardCount[];
+  unmapped: number[];
+  layer: Record<string, unknown>;
+}
+
+export type ChangeKind = "new" | "gone" | "same";
+
+export interface Comparison {
+  items: { key: string; name: string; target: string; severity: string; change: ChangeKind }[];
+  base_status: string;
+  head_status: string;
+}
+
+export type SlaDays = Record<"critical" | "high" | "medium" | "low", number>;
+
+export interface GuidanceNote {
+  id: number;
+  keyword: string;
+  title: string;
+  body: string;
+}
+
+const post = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
+
 export function gateQuery(p: GatePolicy): string {
   const q = new URLSearchParams({ task: p.task, fail_on: p.failOn, max: String(p.max) });
   if (p.verifiedOnly) q.set("verified", "1");
@@ -78,4 +126,16 @@ export const extensionApi = {
   createToken: (v: { name: string; scope: string; days: number }) =>
     http<{ token: string; item: ApiToken }>("/api-tokens", { method: "POST", body: JSON.stringify(v) }),
   revokeToken: (id: number) => http<{ ok: boolean }>(`/api-tokens/${id}`, { method: "DELETE" }),
+  importScan: (v: { task: string; content: string; dry_run: boolean }) =>
+    http<ImportResult>("/extension/import", post(v)),
+  cves: () => http<{ items: CveRow[] }>("/extension/cves").then((r) => r.items),
+  // 빈 목록이면 미해결 취약점에 나온 CVE 전부를 조회한다.
+  refreshCves: (cves: string[]) => http<{ items: CveRow[] }>("/extension/cves", post({ cves })).then((r) => r.items),
+  standards: (task?: string) => http<Standards>(`/extension/standards${task ? `?task=${task}` : ""}`),
+  compare: (base: string, head: string) => http<Comparison>(`/extension/compare?base=${base}&head=${head}`),
+  sla: () => http<SlaDays>("/extension/sla"),
+  saveSla: (v: SlaDays) => http<SlaDays>("/extension/sla", { method: "PUT", body: JSON.stringify(v) }),
+  guidance: () => http<{ items: GuidanceNote[] }>("/extension/guidance").then((r) => r.items),
+  saveGuidance: (v: GuidanceNote) => http<{ ok: boolean }>("/extension/guidance", post(v)),
+  deleteGuidance: (id: number) => http<{ ok: boolean }>(`/extension/guidance/${id}`, { method: "DELETE" }),
 };

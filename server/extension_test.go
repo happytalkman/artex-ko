@@ -32,6 +32,9 @@ func TestAPITokenAllowlist(t *testing.T) {
 		{"report", "GET", "/api/tasks", false},
 		{"report", "GET", "/api/tasks/3/sarif/x", false},
 		{"", "GET", "/api/ci/gate", false},
+		{"report", "POST", "/api/extension/import", false},
+		{"report", "GET", "/api/extension/cves", false},
+		{"report", "GET", "/api/extension/guidance", false},
 	} {
 		if got := apiTokenAllows(c.scope, c.method, c.path); got != c.want {
 			t.Errorf("%s %s %s = %v, want %v", c.scope, c.method, c.path, got, c.want)

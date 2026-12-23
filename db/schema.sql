@@ -1446,3 +1446,20 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     revoked_at   TIMESTAMPTZ,
     last_used_at TIMESTAMPTZ
 );
+-- CVE 별 공개 악용 정보(EPSS·CISA KEV) 캐시. 사용자가 갱신을 누를 때만 채운다.
+CREATE TABLE IF NOT EXISTS cve_intel (
+    cve        TEXT PRIMARY KEY,
+    epss       DOUBLE PRECISION,
+    kev        BOOLEAN NOT NULL DEFAULT false,
+    kev_name   TEXT NOT NULL DEFAULT '',
+    ransomware BOOLEAN NOT NULL DEFAULT false,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- 팀이 직접 쓰는 조치 안내. keyword 가 취약점 유형·이름에 들어 있으면 조치 보드에 표시한다.
+CREATE TABLE IF NOT EXISTS guidance_notes (
+    id         BIGSERIAL PRIMARY KEY,
+    keyword    TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    body       TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

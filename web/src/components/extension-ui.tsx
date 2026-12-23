@@ -1,11 +1,27 @@
 "use client";
 
+import * as React from "react";
+
 import Link from "next/link";
 
-import { GitPullRequestArrow, KeyRound, ListChecks } from "lucide-react";
+import {
+  Bug,
+  CalendarClock,
+  FileUp,
+  GitCompareArrows,
+  GitPullRequestArrow,
+  Grid3x3,
+  KeyRound,
+  LibraryBig,
+  ListChecks,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { api } from "@/lib/api";
+import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const SEVERITY_CLASS: Record<string, string> = {
@@ -24,9 +40,71 @@ export function SeverityLabel({ severity }: { severity: string }) {
   );
 }
 
+export function PageTitle({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) {
+  return (
+    <div>
+      <h1 className="flex items-center gap-2 font-semibold text-xl tracking-tight">
+        <Icon className="size-5 text-muted-foreground" />
+        {title}
+      </h1>
+      <p className="mt-1 text-muted-foreground text-sm">{desc}</p>
+    </div>
+  );
+}
+
+export function useTasks() {
+  const [tasks, setTasks] = React.useState<Task[]>([]);
+  React.useEffect(() => {
+    api
+      .tasks()
+      .then((r) => setTasks(r.tasks))
+      .catch(() => setTasks([]));
+  }, []);
+  return tasks;
+}
+
+// none 은 작업을 고르지 않는 선택지의 이름이며, 그 값은 빈 문자열이다.
+export function TaskSelect({
+  id,
+  tasks,
+  value,
+  onChange,
+  none,
+  label,
+}: {
+  id?: string;
+  tasks: Task[];
+  value: string;
+  onChange: (v: string) => void;
+  none?: string;
+  label: string;
+}) {
+  return (
+    <Select value={value || (none ? "none" : "")} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
+      <SelectTrigger id={id} size="sm" className="w-64 max-w-full" aria-label={label}>
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        {none && <SelectItem value="none">{none}</SelectItem>}
+        {tasks.map((it) => (
+          <SelectItem key={it.id} value={String(it.id)}>
+            #{it.id} {it.name || it.description}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 const SHORTCUTS = [
   { id: "remediation", icon: ListChecks },
   { id: "ci-gate", icon: GitPullRequestArrow },
+  { id: "sla", icon: CalendarClock },
+  { id: "scan-import", icon: FileUp },
+  { id: "scan-compare", icon: GitCompareArrows },
+  { id: "cve-intel", icon: Bug },
+  { id: "standards", icon: Grid3x3 },
+  { id: "guidance", icon: LibraryBig },
   { id: "api-tokens", icon: KeyRound },
 ];
 

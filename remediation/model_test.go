@@ -19,7 +19,7 @@ func TestBuildGroupsByFix(t *testing.T) {
 		f(5, "RCE", "critical", "pending", "http://b.example/x cve-2021-44228", ""),
 		f(6, "SUID", "medium", "pending", "/usr/bin/write", ""),
 		f(7, "SUID", "medium", "pending", "/usr/bin/other", ""),
-	}, nil)
+	}, nil, nil)
 	sizes := map[string]int{}
 	for _, g := range groups {
 		sizes[g.Key] = len(g.Members)
@@ -44,7 +44,7 @@ func TestRanking(t *testing.T) {
 		f(3, "c", "critical", "fixed", "", worst),
 		f(4, "d", "critical", "pending", "", worst),
 		f(5, "e", "critical", "pending", "", worst),
-	}, map[int64]string{4: "reproduced", 5: "fixed"})
+	}, map[int64]string{4: "reproduced", 5: "fixed"}, nil)
 	order := []int64{}
 	for i, g := range groups {
 		order = append(order, g.Members[0].ID)
@@ -70,7 +70,7 @@ func TestRanking(t *testing.T) {
 
 func TestCategory(t *testing.T) {
 	for class, want := range map[string]string{"SQL Injection": "injection", "저장형 XSS": "xss", "SSRF": "ssrf", "Privilege Escalation": "access",
-		"Broken Authentication": "auth", "Broken Authorization": "access", "약한 비밀번호": "auth", "무언가": "other"} {
+		"Broken Authentication": "auth", "Broken Authorization": "access", "약한 비밀번호": "auth", "만료된 인증서": "crypto", "Weak TLS cipher": "crypto", "무언가": "other"} {
 		if got := Category(class); got != want {
 			t.Errorf("Category(%q) = %s, want %s", class, got, want)
 		}
@@ -102,5 +102,35 @@ func TestEvaluate(t *testing.T) {
 		if got := Evaluate(in, nil, c.finished, c.policy); got.Verdict != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got.Verdict, c.want)
 		}
+	}
+}
+
+func TestIntelRaisesRank(t *testing.T) {
+	in := []*db.DBFinding{f(1, "CVE-2021-44228", "medium", "pending", "", ""), f(2, "CVE-2020-0001", "high", "pending", "", "")}
+	if got := Build(in, nil, map[string]Intel{"CVE-2021-44228": {EPSS: 0.9, KEV: true}}); got[0].Members[0].ID != 1 || got[0].Tier != TierNow {
+		t.Fatalf("a KEV entry is not first: %+v", got)
+	}
+}
+
+func TestCompare(t *testing.T) {
+	base := []*db.DBFinding{f(1, "XSS", "low", "pending", "http://localhost/a", ""), f(2, "SUID", "low", "pending", "x", ""), f(3, "SQLi", "high", "pending", "http://h/b", "")}
+	head := []*db.DBFinding{f(9, "xss", "low", "pending", "http://127.0.0.1/a", ""), f(8, "SUID", "low", "pending", "y", ""), f(7, "SSRF", "high", "pending", "http://h/c", ""), f(6, "SQLi", "high", "fixed", "http://h/b", "")}
+	got := map[string]string{}
+	for _, c := range Compare(base, head) {
+		got[c.Name] = c.Change
+	}
+	if len(got) != 4 || got["xss"] != "same" || got["SUID"] != "same" || got["SQLi"] != "gone" || got["SSRF"] != "new" {
+		t.Fatalf("changes = %v", got)
+	}
+}
+
+func TestStandards(t *testing.T) {
+	owasp, attack, unmapped := Standards([]*db.DBFinding{f(1, "SQL Injection", "high", "pending", "", ""), f(2, "XSS", "critical", "pending", "", ""),
+		f(3, "SUID privilege", "low", "pending", "", ""), f(4, "??", "low", "pending", "", ""), f(5, "SSRF", "low", "fixed", "", "")})
+	if len(owasp) != 2 || owasp[0].ID != "A01" || owasp[1].ID != "A05" || owasp[1].Worst != "critical" || len(owasp[1].Findings) != 2 {
+		t.Errorf("owasp = %+v", owasp)
+	}
+	if len(attack) != 3 || attack[2].ID != "T1548.001" || len(unmapped) != 1 {
+		t.Errorf("attack = %+v unmapped = %v", attack, unmapped)
 	}
 }

@@ -19,7 +19,13 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { extensionApi, type RemediationItem, type RemediationState, type Tier } from "@/lib/extension-api";
+import {
+  extensionApi,
+  type GuidanceNote,
+  type RemediationItem,
+  type RemediationState,
+  type Tier,
+} from "@/lib/extension-api";
 import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -47,12 +53,17 @@ export default function RemediationPage() {
   const [showClosed, setShowClosed] = React.useState(false);
   const [draft, setDraft] = React.useState<RemediationItem | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [notes, setNotes] = React.useState<GuidanceNote[]>([]);
 
   React.useEffect(() => {
     api
       .tasks()
       .then((r) => setTasks(r.tasks))
       .catch(() => setTasks([]));
+    extensionApi
+      .guidance()
+      .then(setNotes)
+      .catch(() => setNotes([]));
   }, []);
 
   React.useEffect(() => {
@@ -74,6 +85,10 @@ export default function RemediationPage() {
   const visible = (items ?? []).filter((it) => showClosed || !isClosed(it));
 
   const guidance = (it: RemediationItem) => t(`guidance.${it.category}`);
+  const teamNotes = (it: RemediationItem) => {
+    const text = `${it.vulnclass} ${it.members.map((m) => m.name).join(" ")}`.toLowerCase();
+    return notes.filter((n) => text.includes(n.keyword));
+  };
 
   const asMarkdown = (it: RemediationItem) =>
     [
@@ -86,6 +101,7 @@ export default function RemediationPage() {
       "",
       `## ${t("board.howToFix")}`,
       guidance(it),
+      ...teamNotes(it).flatMap((n) => ["", `### ${n.title}`, n.body]),
       "",
       `## ${t("board.findings")}`,
       ...it.members.map((m) => `- #${m.id} ${m.name} (${m.severity})`),
@@ -226,6 +242,7 @@ export default function RemediationPage() {
               <div className="flex flex-col gap-5 px-4">
                 <section>
                   <h2 className="font-medium text-sm">{t("board.whyRank")}</h2>
+                  {draft.kev && <p className="mt-1 text-red-700 text-sm dark:text-red-300">{t("board.kev")}</p>}
                   <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {FACTORS.map((k) => (
                       <div key={k} className="rounded-md border p-2">
@@ -238,6 +255,12 @@ export default function RemediationPage() {
                 <section>
                   <h2 className="font-medium text-sm">{t("board.howToFix")}</h2>
                   <p className="mt-1 text-sm">{guidance(draft)}</p>
+                  {teamNotes(draft).map((n) => (
+                    <div key={n.id} className="mt-3 rounded-md border p-3">
+                      <h3 className="font-medium text-sm">{n.title}</h3>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{n.body}</p>
+                    </div>
+                  ))}
                 </section>
                 <section>
                   <h2 className="font-medium text-sm">{t("board.findings")}</h2>

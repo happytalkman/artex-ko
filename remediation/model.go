@@ -13,9 +13,11 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/Autumn-27/artex/db"
@@ -50,6 +52,8 @@ type Member struct {
 	Open     bool    `json:"open"`
 	Risk     float64 `json:"risk"`
 	Factors  Factors `json:"factors"`
+	Created  string  `json:"created_at"` // RFC 3339
+	KEV      bool    `json:"kev"`        // names a CVE that CISA lists as exploited
 	tier     string
 }
 
@@ -66,6 +70,7 @@ type Group struct {
 	Risk      float64  `json:"risk"`
 	Factors   Factors  `json:"factors"` // of the riskiest open member
 	OpenCount int      `json:"open_count"`
+	KEV       bool     `json:"kev"` // of any open member
 	Members   []Member `json:"members"`
 }
 
@@ -85,14 +90,20 @@ func IsVerified(status, retest string) bool {
 	return retest == "reproduced" || (status == db.FindingConfirmed && retest != "fixed")
 }
 
+// Intel is what the public exploit feeds say about one CVE.
+type Intel struct {
+	EPSS float64 // probability of exploitation in the next 30 days
+	KEV  bool    // listed by CISA as exploited in the wild
+}
+
 // Build groups and ranks findings. retests maps a finding id to its latest
-// completed verdict.
-func Build(findings []*db.DBFinding, retests map[int64]string) []Group {
+// completed verdict; intel maps an upper-case CVE id to its exploit signals.
+func Build(findings []*db.DBFinding, retests map[int64]string, intel map[string]Intel) []Group {
 	byKey := map[string]*Group{}
 	best := map[string]float64{}
 	for _, f := range findings {
 		key, target := groupKey(f)
-		m := score(f, target, retests[f.ID])
+		m := score(f, target, retests[f.ID], intel)
 		g := byKey[key]
 		if g == nil {
 			g = &Group{Key: key, Title: m.Name, VulnClass: f.VulnClass, Category: Category(f.VulnClass + " " + f.Name),
@@ -108,6 +119,7 @@ func Build(findings []*db.DBFinding, retests map[int64]string) []Group {
 			continue
 		}
 		g.OpenCount++
+		g.KEV = g.KEV || m.KEV
 		g.Risk = 1 - (1-g.Risk)*(1-m.Risk)
 		if tierLevel[m.tier] > tierLevel[g.Tier] {
 			g.Tier = m.tier
@@ -143,7 +155,7 @@ var severityImpact = map[string]float64{
 	db.SeverityCritical: 1, db.SeverityHigh: 0.75, db.SeverityMedium: 0.45, db.SeverityLow: 0.2,
 }
 
-func score(f *db.DBFinding, target, retest string) Member {
+func score(f *db.DBFinding, target, retest string, intel map[string]Intel) Member {
 	vec := cvssMetrics(f.CvssVector)
 	fac := Factors{
 		Confidence: confidence(f, retest),
@@ -151,20 +163,33 @@ func score(f *db.DBFinding, target, retest string) Member {
 		Impact:     impact(vec, f.Severity),
 		Reach:      reach(vec, target),
 	}
+	kev := false
+	for _, id := range CVEs(f) {
+		// The strongest signal counts, not the sum: they measure the same thing.
+		in := intel[id]
+		fac.Likelihood = max(fac.Likelihood, round3(in.EPSS))
+		if in.KEV {
+			kev, fac.Likelihood = true, max(fac.Likelihood, 0.95)
+		}
+	}
 	m := Member{ID: f.ID, TaskID: f.TaskID, Name: strings.TrimSpace(f.Name), Severity: f.Severity,
-		Status: f.Status, Retest: retest, Open: IsOpen(f.Status), Factors: fac, tier: TierTrack}
+		Status: f.Status, Retest: retest, Open: IsOpen(f.Status), Factors: fac, tier: TierTrack, KEV: kev, Created: f.CreatedAt.Format(time.RFC3339)}
 	if m.Name == "" {
 		m.Name = f.VulnClass
 	}
 	if m.Open {
 		m.Risk = fac.Confidence * fac.Likelihood * fac.Impact * fac.Reach
-		m.tier = tier(fac, IsVerified(f.Status, retest))
+		m.tier = tier(fac, IsVerified(f.Status, retest), kev)
 	}
 	return m
 }
 
-func tier(f Factors, verified bool) string {
+func tier(f Factors, verified, kev bool) string {
 	switch {
+	// Exploited in the wild: urgent on a scanner's word alone (0.4), unless a
+	// retest could no longer reproduce it (0.1).
+	case kev && f.Confidence >= 0.4 && f.Reach >= 0.5:
+		return TierNow
 	case verified && f.Impact >= 0.7 && f.Reach >= 0.5:
 		return TierNow
 	case f.Confidence >= 0.75 && f.Likelihood >= 0.6 && f.Impact >= 0.45 && f.Reach >= 0.5:
@@ -282,18 +307,21 @@ func groupKey(f *db.DBFinding) (key, target string) {
 		}
 		path = routeTemplate(u.Path)
 	}
-	if ids := cveRe.FindAllString(f.VulnClass+" "+f.Name+" "+text, -1); len(ids) > 0 {
-		for i := range ids {
-			ids[i] = strings.ToLower(ids[i])
-		}
-		sort.Strings(ids)
-		return "cve:" + ids[0], target
+	if ids := CVEs(f); len(ids) > 0 {
+		return "cve:" + strings.ToLower(ids[0]), target
 	}
 	class := slug(f.VulnClass)
 	if class == "" || target == "" {
 		return "finding:" + strconv.FormatInt(f.ID, 10), target
 	}
 	return truncate("web:"+class+":"+target+path, 300), target
+}
+
+// CVEs returns the distinct CVE ids a finding names, upper-case and sorted.
+func CVEs(f *db.DBFinding) []string {
+	ids := cveRe.FindAllString(strings.ToUpper(f.VulnClass+" "+f.Name+" "+f.Summary+" "+f.Evidence), -1)
+	sort.Strings(ids)
+	return slices.Compact(ids)
 }
 
 func routeTemplate(p string) string {
@@ -333,9 +361,10 @@ var categories = []struct {
 	{"upload", []string{"upload", "업로드", "上传"}},
 	{"injection", []string{"sqli", "sql", "injection", "ssti", "rce", "command exec", "인젝션", "주입", "注入"}},
 	{"access", []string{"idor", "bola", "access control", "authoriz", "privilege", "권한", "접근 제어", "越权"}},
+	{"crypto", []string{"crypto", "cipher", "tls", "ssl", "certificate", "weak hash", "암호화", "인증서", "加密"}},
 	{"auth", []string{"auth", "password", "credential", "session", "jwt", "login", "인증", "비밀번호", "세션", "弱口令"}},
 	{"disclosure", []string{"disclosure", "exposure", "leak", "노출", "유출", "泄露"}},
-	{"config", []string{"misconfig", "header", "cors", "tls", "ssl", "redirect", "설정", "헤더", "配置"}},
+	{"config", []string{"misconfig", "header", "cors", "redirect", "설정", "헤더", "配置"}},
 }
 
 // Category maps a vulnerability class to the fix guidance that suits it.
