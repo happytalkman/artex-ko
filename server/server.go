@@ -327,6 +327,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		if err := s.seedFindingRetester(); err != nil {
 			log.Printf("[retester] seed: %v", err)
 		}
+		s.seedResourceTools()
 		go s.evidenceStore().RunGC(s.ctx)
 		s.seedPythonInterpreter()     // 自定义脚本工具:开机检测 python 解释器入库(仅空时)
 		go newScheduler(s).Run(s.ctx) // P3 触发器调度(定时/finding/目标事件),仅自定义 agent
@@ -362,12 +363,32 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 	} else {
 		log.Printf("[engine] no LLM provider configured — engine idle until set via /api/llm or env")
 	}
-	s.restoreTaskRuntimes()
-	go s.reconcileConcurrency()
+	if os.Getenv(taskRestoreDisabledEnv) == "" {
+		s.restoreTaskRuntimes()
+		go s.reconcileConcurrency()
+	} else {
+		// 테스트 전용 분기(아래 taskRestoreDisabledEnv): 목록은 채우되 아무 루프도 띄우지 않는다.
+		s.m.LoadExisting()
+		log.Printf(logT("[engine] 기존 작업 복원이 %s 로 꺼졌습니다(테스트 전용) — DB 에 남아 있는 미완료 작업의 플래너·워커 루프를 시작하지 않습니다"), taskRestoreDisabledEnv)
+	}
 	s.startTaskArchiveWorker()
 	s.wireInterceptReviewer() // LLM 兜底审批:未命中拦截规则的命令交给模型判定
 	return s
 }
+
+// taskRestoreDisabledEnv 가 설정되면 New 가 기존 작업을 복원하지 않는다: DB 에 이미
+// 있던 미완료 작업의 플래너·워커 루프와 마감 조정기, 그리고 기동 시 동시성 정리(대기 중인
+// 작업을 입장시키거나 LLM 불가 작업을 대기열에 옮기는 재조정)를 모두 건너뛴다. 작업
+// 목록(m.LoadExisting)은 그대로 채운다.
+//
+// 통합 테스트는 server.New 로 서버를 만들므로, 이 스위치가 없으면 테스트용 DB 에
+// 다른 테스트가 남긴 미완료 작업 — 설정이 개발 DB 를 가리키면 사용자의 실제 작업 —
+// 이 테스트 안에서 재개된다. 그 루프는 테스트가 끝난 뒤에도 살아 데이터 디렉터리에
+// 쓰다가 t.TempDir 정리와 경쟁했고(간헐적 "directory not empty" 실패), 설정된 LLM
+// 프로파일로 실제 외부 호출까지 시도했다. 복원 경로 자체는 테스트가
+// restoreTaskRuntimes 를 직접 호출해 검증한다. 테스트 전용 스위치이며, 변수가 없으면
+// 평소대로 복원한다(프로덕션 동작 불변).
+const taskRestoreDisabledEnv = "ARTEX_TASK_RESTORE_DISABLED"
 
 // Restored deadline and worker loops must inherit the same context as new tasks,
 // including the side-question checkpoint publisher installed during startup.
@@ -827,6 +848,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/tasks/{id}/scope", s.taskScopeList)
 	mux.HandleFunc("POST /api/tasks/{id}/scope", s.taskScopeAdd)
 	mux.HandleFunc("DELETE /api/tasks/{id}/scope/{sid}", s.taskScopeDelete)
+	mux.HandleFunc("PUT /api/tasks/{id}/scope-enforce", s.updateTaskScopeEnforce)
 	mux.HandleFunc("GET /api/tasks/{id}/goals", s.listGoals)                       // 目标管理:列出本任务全部目标
 	mux.HandleFunc("POST /api/tasks/{id}/goals", s.addGoal)                        // 目标管理:人工新增目标(复活任务)
 	mux.HandleFunc("PATCH /api/tasks/{id}/goals/{gid}", s.editGoal)                // 目标管理:修改目标(复活任务)
@@ -908,6 +930,39 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/llm/records/by-model", s.pgTokenByModel) // 按模型聚合本任务 token 用量
 	mux.HandleFunc("GET /api/llm/stats", s.getLLMStats)
 	mux.HandleFunc("GET /api/llm/records/{id}", s.pgGetLLMRecord)
+	// 사용자 자원 라이브러리(에이전트에 제공하는 참고 파일 선반).
+	mux.HandleFunc("GET /api/resources", s.listResources)
+	mux.HandleFunc("POST /api/resources", s.uploadResource)
+	mux.HandleFunc("GET /api/resources/{id}", s.getResourceMeta)
+	mux.HandleFunc("DELETE /api/resources/{id}", s.deleteResource)
+	mux.HandleFunc("GET /api/resources/{id}/download", s.downloadResource)
+	// 작업 보고서 내보내기: format=md(기본)|html|pdf|sarif|sigma. /sarif 는 CI 용 바로가기.
+	mux.HandleFunc("GET /api/tasks/{id}/report", s.taskReport)
+	mux.HandleFunc("GET /api/tasks/{id}/sarif", s.taskSARIF)
+	// 확장: 조치 보드, CI 게이트, 자동화용 API 토큰.
+	mux.HandleFunc("GET /api/remediations", s.listRemediations)
+	mux.HandleFunc("PUT /api/remediations", s.saveRemediation)
+	mux.HandleFunc("GET /api/ci/gate", s.ciGate)
+	mux.HandleFunc("GET /api/api-tokens", s.listAPITokens)
+	mux.HandleFunc("POST /api/api-tokens", s.createAPIToken)
+	mux.HandleFunc("DELETE /api/api-tokens/{id}", s.revokeAPIToken)
+	mux.HandleFunc("POST /api/extension/import", s.importScan)
+	mux.HandleFunc("POST /api/extension/sbom", s.checkSBOM)
+	mux.HandleFunc("GET /api/extension/kev-watch", s.getKEVWatch)
+	mux.HandleFunc("PUT /api/extension/kev-watch", s.putKEVWatch)
+	mux.HandleFunc("POST /api/extension/kev-watch", s.refreshKEVWatch)
+	mux.HandleFunc("GET /api/extension/asset-changes", s.assetChanges)
+	mux.HandleFunc("GET /api/extension/wstg", s.getWSTG)
+	mux.HandleFunc("PUT /api/extension/wstg", s.putWSTG)
+	mux.HandleFunc("GET /api/extension/cves", s.listCVEs)
+	mux.HandleFunc("POST /api/extension/cves", s.refreshCVEs)
+	mux.HandleFunc("GET /api/extension/standards", s.standards)
+	mux.HandleFunc("GET /api/extension/compare", s.compareTasks)
+	mux.HandleFunc("GET /api/extension/sla", s.getSLA)
+	mux.HandleFunc("PUT /api/extension/sla", s.putSLA)
+	mux.HandleFunc("GET /api/extension/guidance", s.listGuidance)
+	mux.HandleFunc("POST /api/extension/guidance", s.saveGuidance)
+	mux.HandleFunc("DELETE /api/extension/guidance/{id}", s.deleteGuidance)
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
 	// 漏洞 IM 推送。渠道是「多实例 + 各自过滤规则」的资源，因此独立成一组
@@ -1588,6 +1643,7 @@ type createTaskReq struct {
 	PlanHeartbeatSeconds int      `json:"plan_heartbeat_seconds"`      // planner 心跳触发间隔(秒);0/省略=默认600(10min);下限=默认=600,低于自动抬到600
 	SeedFirstIntent      *bool    `json:"seed_first_intent,omitempty"` // 创建时直接下发一条种子意图(内容=描述+目标),让 worker 免等首轮 planner 直接开跑;省略/null=默认关闭,走标准先规划再执行。显式传 true 才开(CTF 常一 work 解决时可省掉开跑前的 planner 轮)。
 	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`  // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
+	ScopeEnforce         *bool    `json:"scope_enforce,omitempty"`     // 인가 범위 강제;省略/null=기본 꺼짐(false)。true=워커 도구 호출이 task_scope 의 운영자 등록 대상만 접근한다.
 	// InterceptRules 任务级资产拦截/允许规则(创建时录入,存 task_intercept_rules,不进全局表)。
 	InterceptRules []taskInterceptRuleReq `json:"intercept_rules,omitempty"`
 }
@@ -1646,6 +1702,7 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 		SourceTaskIDs: sourceIDs, CompanyIDs: req.CompanyIDs, LLMProfileIDs: req.LLMProfileIDs,
 		TimeoutSeconds: req.TimeoutSeconds, PlanHeartbeatSeconds: req.PlanHeartbeatSeconds,
 		CoverageEnabled: req.CoverageEnabled,
+		ScopeEnforce:    req.ScopeEnforce,
 		InterceptRules:  interceptRules,
 	})
 	if err != nil {
@@ -1954,7 +2011,8 @@ func (s *Server) taskAssetRefs(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"intents": intents, "facts": facts, "findings": findings})
 }
 
-// taskScopeList returns a task's scope rows (coverage denominator sources).
+// taskScopeList returns a task's scope rows (coverage denominator sources)
+// together with whether the task enforces its scope.
 func (s *Server) taskScopeList(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.m.Task(r.PathValue("id"))
 	if !ok {
@@ -1972,7 +2030,15 @@ func (s *Server) taskScopeList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	writeJSON(w, 200, map[string]any{"scope": rows})
+	policy, err := as.TaskScopePolicy(taskID)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"scope":   rows,
+		"enforce": scopeEnforceState{Enabled: policy.Enforce, Basis: policy.Basis},
+	})
 }
 
 func (s *Server) taskScopeAdd(w http.ResponseWriter, r *http.Request) {

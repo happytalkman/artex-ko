@@ -434,6 +434,10 @@ func (s *Server) requireAuth(h http.Handler) http.Handler {
 			writeErr(w, 401, authErrUnauthorized)
 			return
 		}
+		if strings.HasPrefix(tok, apiTokenPrefix) {
+			s.serveWithAPIToken(w, r, tok, h)
+			return
+		}
 		if !s.verifyToken(tok) {
 			writeErr(w, 401, authErrTokenInvalid)
 			return

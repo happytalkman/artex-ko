@@ -7,6 +7,15 @@ import (
 	"testing"
 )
 
+// clearTestProfileName removes a leftover profile row that carries a test-owned
+// name. The names below are fixed and llm_profiles.name is UNIQUE, so a row an
+// earlier run left behind (it crashed, or its cleanup was skipped) would fail
+// the INSERT of every later run against the same database with a duplicate key.
+// Best effort: a row that cannot be deleted is left for the insert to report.
+func clearTestProfileName(d *DB, name string) {
+	_, _ = d.Exec(`DELETE FROM llm_profiles WHERE name=$1`, name)
+}
+
 // TestPoolProfilesOrder pins the failover chain query: keyless profiles can't
 // serve a request and excluded ones aren't fallback targets, so neither belongs
 // in the chain; the rest come back by priority, highest first.
@@ -20,6 +29,7 @@ func TestPoolProfilesOrder(t *testing.T) {
 	defer d.Close()
 
 	mk := func(name string, priority int, exclude bool, key string) int64 {
+		clearTestProfileName(d, name)
 		id, err := d.SaveProfile(&LLMProfile{
 			Name: name, Format: "openai", Model: "m", APIKey: key,
 			Priority: priority, PoolExclude: exclude,

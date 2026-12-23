@@ -36,7 +36,7 @@ For comprehensive guidance on web application fingerprinting, including:
 - Technology stack analysis
 - Custom application identification
 
-Please refer to: **[WSTG-INFO-08: Fingerprint Web Application Framework](./WSTG-INFO-08.md)**
+Please refer to: **[WSTG-INFO-08: Fingerprint Web Application Framework](../wstg-info-08/SKILL.md)**
 
 ---
 

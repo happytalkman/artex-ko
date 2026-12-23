@@ -531,7 +531,7 @@ func TestSetFindingStatusWithNotifyOnlyEmitsOnRealChange(t *testing.T) {
 	es := d.Exploration(tk.ExplorationID)
 	f, err := es.RecordFinding(ctx, RecordFindingInput{
 		TaskID: tk.ID, Worker: "test", VulnClass: "SQL注入", Name: "状态变更用例",
-		Severity: "high", Summary: "摘要",
+		Severity: "high", Summary: "摘要", Evidence: "poc", // 증거가 있어야 PoC 게이트가 등급을 내리지 않음
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -819,7 +819,7 @@ func TestFinishFindingRetestEmitsStatusChange(t *testing.T) {
 	es := d.Exploration(tk.ExplorationID)
 	f, err := es.RecordFinding(ctx, RecordFindingInput{
 		TaskID: tk.ID, Worker: "test", VulnClass: "SQL注入", Name: "复测目标",
-		Severity: "high", Summary: "摘要",
+		Severity: "high", Summary: "摘要", Evidence: "poc", // 증거가 있어야 PoC 게이트가 등급을 내리지 않음
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -411,7 +411,12 @@ export function LandingPage() {
             >
               {t("footer.source")}
             </a>
-            <a href="/downloads/README.txt" target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
+            <a
+              href="/downloads/README.txt"
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
               {t("footer.downloads")}
             </a>
           </div>

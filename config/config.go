@@ -105,6 +105,11 @@ func Language() string {
 // current working directory so dev artifacts (data/, transcripts) and config
 // resolve against the project dir, not the throwaway binary's location.
 func BaseDir() string {
+	// ARTEX_HOME pins the base dir explicitly (the desktop app points it at the
+	// per-user app-data folder, since the binary sits in a read-only bundle).
+	if v := strings.TrimSpace(os.Getenv("ARTEX_HOME")); v != "" {
+		return v
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return "."

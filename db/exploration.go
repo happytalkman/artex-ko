@@ -270,6 +270,18 @@ func (s *ExplorationStore) SetNodeState(id int64, state string) error {
 	return err
 }
 
+// ReopenMetGoals flips every met goal of this exploration back to open so a
+// re-run (예약 재실행) has something to judge again. Returns how many goals were
+// reopened. content_version bumps for the same reason as SetNodeState.
+func (s *ExplorationStore) ReopenMetGoals() (int64, error) {
+	res, err := s.db.Exec(`UPDATE exploration_nodes SET state='open', blocked_reason=NULL, content_version=content_version+1
+WHERE exploration_id=$1 AND kind='goal' AND state='met'`, s.expID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 // UpdateGoalPayload rewrites a goal node's payload text (and optional vulnclass);
 // scoped to kind='goal' so it can never mutate an intent/fact by id. Returns an
 // error if no such goal exists in this exploration.

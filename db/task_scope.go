@@ -6,6 +6,8 @@ import (
 	"net"
 	"strconv"
 	"strings"
+
+	"github.com/Autumn-27/artex/roe"
 )
 
 // TaskScope is one row of a task's test scope — the coverage denominator and the
@@ -257,6 +259,84 @@ WHERE ts.task_id=$1 ORDER BY ts.id`, taskID)
 		out = append(out, t)
 	}
 	return out, rows.Err()
+}
+
+// TaskScopePolicy resolves the authorization scope a task's tool calls are
+// checked against (package roe). It reads tasks.scope_enforce and the task's
+// own task_scope rows; scope inherited from source tasks is context for the
+// agent, not authorization for this task.
+//
+// Entries are built from the rows the operator registered (source='manual').
+// When the operator registered nothing, the plan agent's and the workers' own
+// registrations (source='agent' / 'auto') stand in, and Basis reports that. A
+// company row contributes the company's asset scope (company_scope). ICP and
+// keyword rows name no host and contribute nothing.
+//
+// taskID <= 0 returns a policy that enforces nothing. A missing task returns
+// the sql.ErrNoRows error, which callers treat as "could not authorize".
+func (s *AssetStore) TaskScopePolicy(taskID int64) (roe.Policy, error) {
+	if taskID <= 0 {
+		return roe.Policy{}, nil
+	}
+	var enforce bool
+	if err := s.db.QueryRow(`SELECT COALESCE(scope_enforce,false) FROM tasks WHERE id=$1`, taskID).Scan(&enforce); err != nil {
+		return roe.Policy{}, err
+	}
+	if !enforce {
+		return roe.Policy{}, nil
+	}
+	rows, err := s.ListTaskScope(taskID)
+	if err != nil {
+		return roe.Policy{}, err
+	}
+	var operator []TaskScope
+	for _, r := range rows {
+		if r.Source == "manual" {
+			operator = append(operator, r)
+		}
+	}
+	basis := "manual"
+	if len(operator) == 0 {
+		operator, basis = rows, "agent"
+	}
+	policy := roe.Policy{Enforce: true, Basis: basis}
+	for _, r := range operator {
+		switch r.Kind {
+		case "root_domain":
+			if r.Domain != "" {
+				policy.Entries = append(policy.Entries, roe.Entry{RootDomain: r.Domain})
+			}
+		case "subdomain":
+			if r.Domain != "" {
+				policy.Entries = append(policy.Entries, roe.Entry{Host: r.Domain})
+			}
+		case "ip", "cidr":
+			if r.Net != "" {
+				policy.Entries = append(policy.Entries, roe.Entry{Net: r.Net})
+			}
+		case "company":
+			if r.CompanyID == nil || s.company == nil {
+				continue
+			}
+			rules, err := s.company.GetScope(*r.CompanyID)
+			if err != nil {
+				return roe.Policy{}, err
+			}
+			for _, rule := range rules {
+				switch rule.Kind {
+				case "domain":
+					if rule.Domain != "" {
+						policy.Entries = append(policy.Entries, roe.Entry{RootDomain: rule.Domain})
+					}
+				case "ip", "cidr":
+					if rule.Net != "" {
+						policy.Entries = append(policy.Entries, roe.Entry{Net: rule.Net})
+					}
+				}
+			}
+		}
+	}
+	return policy, nil
 }
 
 // CoverageAsset is one in-scope asset (used for the untested backlog sample).

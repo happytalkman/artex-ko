@@ -418,3 +418,4 @@ playwright-cli show --annotate
 * **Tracing** [references/tracing.md](references/tracing.md)
 * **Video recording** [references/video-recording.md](references/video-recording.md)
 * **Inspecting element attributes** [references/element-attributes.md](references/element-attributes.md)
+* **TOTP (2FA) login** [references/totp-login.md](references/totp-login.md) — generate codes with `scripts/totp.py`

@@ -331,6 +331,10 @@ type RecordFindingInput struct {
 	AssetIDs                                             []int64
 	CvssVector                                           string
 	CvssScore                                            float64
+	// AllowDuplicate records the report even where it repeats an unresolved
+	// finding of the same task (see finding_dedup.go). The caller sets it only
+	// on the reporter's explicit say-so that this is another finding.
+	AllowDuplicate bool
 }
 
 type RecordedFinding struct {
@@ -342,10 +346,11 @@ type RecordedFinding struct {
 // ctx 由调用方传入本次事务所用的上下文（而非在内部取 context.Background）：
 // 事务内新加的推送事件写入同样应受调用方的取消与超时约束。
 func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, prepared []PreparedTrafficEvidence) (*RecordedFinding, error) {
-	// PoC Gate: downgrade severity to 'info' when there is no traffic evidence
-	// and no text evidence. A finding without any proof cannot be confirmed.
+	// PoC 게이트: 트래픽 증거도 텍스트 증거도 없으면 확인 불가로 보고 심각도를
+	// 가장 낮은 유효 등급(low)으로 내린다. 'info'는 ValidSeverity·UI 집계/필터가
+	// 모르는 값이라 쓰지 않는다(쓰면 대시보드 집계에서 사라지고 수동 수정도 거부됨).
 	if len(prepared) == 0 && strings.TrimSpace(in.Evidence) == "" {
-		in.Severity = "info"
+		in.Severity = SeverityLow
 	}
 	if err := LockTaskEvidenceTx(tx, in.TaskID); err != nil {
 		return nil, err
@@ -359,6 +364,15 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 			return nil, errors.New("漏洞所属任务与探索记录不匹配")
 		}
 	}
+	// Past the task's evidence lock: a concurrent report of the same finding
+	// has either committed (and is found here) or is waiting on the lock.
+	dup, err := duplicateFindingTx(tx, in)
+	if err != nil {
+		return nil, err
+	}
+	if dup != nil {
+		return nil, dup
+	}
 	if in.IntentID > 0 {
 		var ok bool
 		if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM exploration_nodes WHERE id=$1 AND exploration_id=$2 AND kind='intent')`, in.IntentID, in.ExplorationID).Scan(&ok); err != nil {
@@ -368,7 +382,24 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 			return nil, errors.New("intent_id 必须是本任务的意图（关联任务意图只读）")
 		}
 	}
-	payload, _ := json.Marshal(map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}})
+	// Auto-calculate CVSS score from vector when score is 0 and vector is non-empty.
+	cvssScore := in.CvssScore
+	if in.CvssVector != "" && cvssScore == 0 {
+		if s, err := CalcCVSS31Score(in.CvssVector); err == nil {
+			cvssScore = s
+		}
+	}
+	if cvssScore < 0 || cvssScore > 10 {
+		cvssScore = 0
+	}
+	nodeFields := map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}}
+	if in.CvssVector != "" {
+		nodeFields["cvss_vector"] = in.CvssVector
+	}
+	if cvssScore > 0 {
+		nodeFields["cvss_score"] = cvssScore
+	}
+	payload, _ := json.Marshal(nodeFields)
 	out := &RecordedFinding{}
 	if err := tx.QueryRow(`INSERT INTO exploration_nodes(exploration_id,kind,payload,priority,state,origin)
 VALUES($1,'finding',$2,9,'confirmed',$3) RETURNING id`, in.ExplorationID, string(payload), in.Worker).Scan(&out.NodeID); err != nil {
@@ -389,13 +420,6 @@ VALUES($1,'finding',$2,9,'confirmed',$3) RETURNING id`, in.ExplorationID, string
 		assets = []int64{}
 	}
 	raw, _ := json.Marshal(assets)
-	// Auto-calculate CVSS score from vector when score is 0 and vector is non-empty.
-	cvssScore := in.CvssScore
-	if in.CvssVector != "" && cvssScore == 0 {
-		if s, err := CalcCVSS31Score(in.CvssVector); err == nil {
-			cvssScore = s
-		}
-	}
 	if err := tx.QueryRow(`INSERT INTO findings(task_id,node_id,vulnclass,name,severity,summary,evidence,worker,asset_ids,cvss_vector,cvss_score)
 VALUES(NULLIF($1,0),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`, in.TaskID, out.NodeID, in.VulnClass, in.Name, in.Severity, in.Summary, in.Evidence, in.Worker, string(raw), in.CvssVector, cvssScore).Scan(&out.FindingID); err != nil {
 		return nil, err
@@ -416,7 +440,6 @@ VALUES(NULLIF($1,0),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`, in.TaskID, o
 	if err := AddFindingTrafficTx(tx, out.FindingID, prepared); err != nil {
 		return nil, err
 	}
-	var err error
 	out.Traffic, err = FindingTrafficTx(tx, out.FindingID)
 	return out, err
 }

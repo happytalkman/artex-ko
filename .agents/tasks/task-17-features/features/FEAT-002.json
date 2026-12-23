@@ -2,7 +2,7 @@
   "id": "FEAT-002",
   "type": "feat",
   "description": "P1 features — Continuous monitoring mode (task scheduling) + CTF autonomous mode + retest UI enhancements. These three are grouped because they all touch the tasks table schema and/or the existing scheduler/engine infrastructure, and none depends on FEAT-001 outputs. They are independent of each other within this FEAT and can be implemented in sequence.",
-  "status": "pending",
+  "status": "done",
   "steps": [
     "SECTION A: Continuous Monitoring Mode",
     "A1. db/schema.sql: Add `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS schedule TEXT NOT NULL DEFAULT '';` and `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS schedule_last_run_at TIMESTAMPTZ;` and `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS task_type TEXT NOT NULL DEFAULT 'pentest';`. The schedule column holds a cron expression (e.g. '0 2 * * *') or empty string for no schedule.",
@@ -37,5 +37,5 @@
     "go test ./db/... ./server/... — existing tests pass"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "done. A: tasks.schedule/schedule_last_run_at/task_type, server/cron.go(5필드 cron), Scheduler.fireScheduledTasks — 종료 상태 작업만 달성 목표 재오픈+reviveTask, 바쁜/일시정지 작업의 슬롯은 소비만 함, PATCH /api/tasks/{id} 에 schedule·task_type. 신규 취약점 알림은 기존 finding_created 이벤트로 충분해 별도 watermark 없음. B: agent/ctf.go — ctfModeGuidance(워커·플래너), 워커 PostToolUse 훅에서 플래그 자동 critical 기록(B3 goal_met→done 자동 전환은 플래너 판정에 맡김). C: FinishFindingRetest 가 이미 fixed→findings.status 갱신, ListFindingRetests 가 전체 이력 반환 — 변경 없음. 프론트엔드 UI(예약·유형 입력)는 미구현."
 }

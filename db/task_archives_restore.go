@@ -679,6 +679,8 @@ func restoreInterceptRows(tx *sql.Tx, raw json.RawMessage) error {
 				source = "rule"
 			} else if reason, _ := row["reason"].(string); strings.HasPrefix(reason, "[模型]") {
 				source = "model"
+			} else if reason, _ := row["reason"].(string); strings.HasPrefix(reason, "[범위]") {
+				source = "scope"
 			}
 			row["decision_source"] = source
 		}

@@ -1,0 +1,85 @@
+name: desktop-release
+# ARTEX 데스크톱 앱(Electron) 설치 파일을 macOS·Windows·Linux 에서 각각 빌드해 GitHub Release 로 올린다.
+# 내장 PostgreSQL 바이너리(@embedded-postgres/*)가 OS·CPU 별 npm 패키지라 교차 빌드 대신 각 OS 러너에서 만든다.
+# 서버 바이너리 릴리스(release.yml, 태그 v*)와 섞이지 않도록 태그는 desktop-v* 를 쓴다.
+#   git tag desktop-v1.0.0 && git push origin desktop-v1.0.0
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "올릴 릴리스 태그(예: desktop-v1.0.0). 비우면 빌드만 하고 올리지 않음"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            script: dist:mac
+          - os: windows-latest
+            script: dist:win
+          - os: ubuntu-22.04
+            script: dist:linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: 프런트엔드 의존성
+        run: npm ci --include=dev
+        working-directory: web
+      - name: 데스크톱 의존성
+        run: npm ci
+        working-directory: desktop
+      - name: 설치 파일 빌드
+        run: npm run ${{ matrix.script }}
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || github.event.inputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: 체크섬
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: GitHub Release 생성·업로드
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "ARTEX 데스크톱 ${TAG#desktop-}" \
+              --notes "ARTEX 데스크톱 앱 설치 파일입니다. 설치 안내: https://happytalkman.github.io/artex-ko/"
+          gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber
