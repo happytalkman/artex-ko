@@ -433,7 +433,8 @@ function showSplash(status) {
 
 function loadApp(port) {
   if (!mainWindow) createWindow();
-  mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+  // 루트(/)는 공개 소개 페이지이므로 작업 화면을 바로 엽니다. 로그인 전이면 화면이 로그인으로 보냅니다.
+  mainWindow.loadURL(`http://127.0.0.1:${port}/function/tasks/`);
 }
 
 function showFatal(message) {

@@ -46,6 +46,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { AssetInterceptRulesEditor } from "@/components/asset-intercept-rules-editor";
+import { ExtensionShortcuts } from "@/components/extension-ui";
 import { StatusBadge } from "@/components/status-badge";
 import { TablePagination } from "@/components/table-pagination";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
@@ -1022,6 +1023,7 @@ export default function TasksPage() {
             />
           </CardContent>
         </Card>
+        <ExtensionShortcuts />
       </TabsContent>
       <TabsContent value="archived">
         <TaskArchivesPanel onChanged={load} />

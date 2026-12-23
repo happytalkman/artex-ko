@@ -342,6 +342,11 @@ func TestCompanyScopeAttribution(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpsertCompany: %v", err)
 	}
+	// Without this the scope below outlived the test, and its 198.51.100.0/24
+	// claimed the same IP for the stale company on every later run against the
+	// database: the next run's in-CIDR asset was attributed to it instead of
+	// to the company that run had just created.
+	t.Cleanup(func() { _ = cs.DeleteCompany(cid) })
 
 	// a pre-existing asset (inserted BEFORE any scope) — must be back-filled.
 	preID, err := as.UpsertSubdomain(UpsertSubdomainReq{Domain: sub})

@@ -115,6 +115,8 @@ func (sc *Scheduler) init() {
 }
 
 func (sc *Scheduler) step() {
+	// 연속 모니터링은 에이전트 트리거와 무관하다: 트리거가 0개여도 돌아야 하므로 맨 앞.
+	sc.fireScheduledTasks(time.Now())
 	triggers, err := sc.pg.ListEnabledTriggers()
 	if err != nil {
 		return
@@ -377,5 +379,56 @@ func (sc *Scheduler) saveFiredGoalSet(set map[int64]bool) {
 	b, _ := json.Marshal(ids)
 	if err := sc.pg.SetSchedState(schedKeyFiredGoals, string(b)); err != nil {
 		log.Printf("[scheduler] save fired goals failed: %v", err)
+	}
+}
+
+// fireScheduledTasks implements continuous monitoring: a task whose cron
+// schedule has a slot due since it was last handled is re-run by re-opening its
+// met goals and reviving it through the normal admission path (so the global
+// concurrency limit and queueing still apply).
+//
+// A slot is consumed (schedule_last_run_at = now) whether it fires or not, so a
+// task that was busy or paused during its slot does not fire a backlog later.
+// Only finished tasks (done/failed/timeout) are re-run; a running, queued or
+// paused task is left alone. New findings from a re-run notify through the
+// existing finding_created events, so no separate watermark is needed here.
+func (sc *Scheduler) fireScheduledTasks(now time.Time) {
+	tasks, err := sc.pg.ListScheduledTasks()
+	if err != nil {
+		return
+	}
+	for _, st := range tasks {
+		spec, err := parseCron(st.Schedule)
+		if err != nil {
+			continue // API 가 검증하므로 여기 올 일은 없다; DB 를 직접 고친 경우 조용히 무시
+		}
+		base := st.CreatedAt
+		if st.ScheduleLastRunAt != nil {
+			base = *st.ScheduleLastRunAt
+		}
+		next := spec.Next(base)
+		if next.IsZero() || next.After(now) {
+			continue
+		}
+		if err := sc.pg.SetTaskScheduleLastRun(st.ID, now); err != nil {
+			log.Printf("[schedule] task %d 예약 시각 기록 실패: %v", st.ID, err)
+			continue // 기록 못 하면 매 tick 재발화하므로 이번엔 건너뛴다
+		}
+		t, ok := sc.s.m.Task(strconv.FormatInt(st.ID, 10))
+		if !ok {
+			continue
+		}
+		if status := sc.s.resolvedTaskStatus(t); !isTerminalStatus(status) {
+			log.Printf("[schedule] task %d 예약 슬롯 %s 건너뜀: 아직 %s 상태", st.ID, next.Format(time.RFC3339), status)
+			continue
+		}
+		reopened, err := t.Store.ReopenMetGoals()
+		if err != nil {
+			log.Printf("[schedule] task %d 목표 재오픈 실패: %v", st.ID, err)
+			continue
+		}
+		log.Printf("[schedule] task %d 예약 재실행 (cron %q, 슬롯 %s, 재오픈 목표 %d개)", st.ID, st.Schedule, next.Format(time.RFC3339), reopened)
+		t.NotifyScheduledRun(st.Schedule, reopened)
+		sc.s.reviveTask(t)
 	}
 }

@@ -334,7 +334,8 @@
   "nav": {
     "group": {
       "function": "Funciones",
-      "system": "Sistema"
+      "system": "Sistema",
+      "extension": "Extensiones"
     },
     "item": {
       "agents": "Agentes",
@@ -357,7 +358,16 @@
       "tasks": "Tareas",
       "tools": "Herramientas",
       "traffic": "Tráfico",
-      "workspace": "Espacio de trabajo"
+      "workspace": "Espacio de trabajo",
+      "remediation": "Panel de correcciones",
+      "ci-gate": "Puerta de CI",
+      "api-tokens": "Tokens de API",
+      "scan-import": "Importar resultados",
+      "cve-intel": "Datos de CVE",
+      "standards": "Estándares",
+      "scan-compare": "Comparar análisis",
+      "guidance": "Guía de correcciones",
+      "sla": "Plazos"
     }
   },
   "notFound": {
@@ -803,6 +813,12 @@
         },
         "companyFallback": "Empresa #{id}",
         "inherited": "Heredado",
+        "enforce": {
+          "label": "Aplicar alcance",
+          "desc": "Cuando está activado, las llamadas de herramientas del worker solo pueden alcanzar los objetivos que añadiste a esta tarea. Una llamada que solo incluya hosts fuera del alcance se bloquea; una que los mezcle con un objetivo dentro del alcance solicita tu aprobación. Sin ningún alcance registrado, se bloquean todos los destinos.",
+          "basisManual": "Se está aplicando el alcance que añadiste.",
+          "basisAgent": "No has añadido ningún alcance, así que se usan en su lugar los registros del propio agente. Añade los objetivos autorizados para aplicar solo esos."
+        },
         "empty": "No hay alcance de prueba. Al añadirlo, puede usarse como denominador de la cobertura de activos."
       },
       "heartbeat": {
@@ -3878,6 +3894,245 @@
       "sec": "{n} s",
       "min": "{n} min",
       "hour": "{n} h"
+    }
+  },
+  "extension": {
+    "shortcut": {
+      "remediation": "Agrupa los hallazgos por corrección y los ordena por urgencia",
+      "ci-gate": "Bloquea una compilación si los hallazgos superan el límite",
+      "api-tokens": "Emite tokens de solo lectura para automatización",
+      "scan-import": "Convierte los resultados de otros escáneres en hallazgos",
+      "cve-intel": "Vea qué CVE se están explotando",
+      "standards": "Clasifica según OWASP Top 10 y ATT&CK",
+      "scan-compare": "Vea qué apareció o desapareció entre dos tareas",
+      "guidance": "Escriba las correcciones del equipo y muéstrelas en el tablero",
+      "sla": "Fije plazos por gravedad y vea lo atrasado"
+    },
+    "severity": {
+      "critical": "Crítica",
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja"
+    },
+    "tier": {
+      "T1": "Actuar ya",
+      "T2": "Actuar pronto",
+      "T3": "Planificar",
+      "T4": "Seguimiento"
+    },
+    "state": {
+      "todo": "Pendiente",
+      "doing": "En curso",
+      "verify": "Por verificar",
+      "done": "Hecho"
+    },
+    "factor": {
+      "confidence": "Probabilidad de ser real",
+      "likelihood": "Explotabilidad",
+      "impact": "Impacto",
+      "reach": "Accesibilidad"
+    },
+    "board": {
+      "title": "Panel de correcciones",
+      "desc": "Agrupa los hallazgos que comparten corrección y los ordena según su veracidad, explotabilidad, impacto y accesibilidad.",
+      "task": "Tarea",
+      "allTasks": "Todas las tareas",
+      "showClosed": "Mostrar elementos cerrados",
+      "priority": "Prioridad",
+      "fix": "Corrección",
+      "severity": "Gravedad",
+      "open": "Abiertos/total",
+      "state": "Progreso",
+      "assignee": "Responsable",
+      "due": "Fecha límite",
+      "note": "Nota",
+      "target": "Objetivo",
+      "empty": "No hay hallazgos por corregir",
+      "stillOpen": "Hallazgos aún abiertos",
+      "whyRank": "Motivo de la posición",
+      "howToFix": "Cómo corregir",
+      "findings": "Hallazgos incluidos",
+      "isOpen": "Abierto",
+      "isClosed": "Cerrado",
+      "closeHint": "Cambiar el progreso no modifica los hallazgos. Vuelva a probarlos y ciérrelos en la página Hallazgos.",
+      "copy": "Copiar como incidencia",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "kev": "CISA incluye este CVE entre los explotados en ataques reales."
+    },
+    "guidance": {
+      "injection": "Pase la entrada mediante parámetros enlazados o listas de argumentos en lugar de concatenarla. Limite los privilegios de la cuenta que ejecuta.",
+      "xss": "Escape la salida según su contexto y use un saneador probado si necesita HTML. Añada una CSP como segunda capa.",
+      "csrf": "Verifique un token CSRF en cada petición que cambie el estado y defina SameSite en las cookies de sesión.",
+      "ssrf": "Envíe peticiones solo a hosts permitidos y bloquee direcciones internas y de metadatos tras resolver el nombre. Revise cada redirección.",
+      "path": "Localice los archivos por un identificador del servidor y no por una ruta del usuario. Normalice la ruta y compruebe que sigue en el directorio permitido.",
+      "upload": "Valide el tipo por su contenido, guarde los archivos fuera de la raíz web con nombres del servidor e impida su ejecución.",
+      "access": "Compruebe en el servidor, en cada petición, que el usuario puede acceder al recurso y deniegue por defecto. Quite privilegios y bits SUID innecesarios.",
+      "auth": "Cambie las contraseñas débiles o por defecto, limite los intentos y añada varios factores. Use sesiones y tokens breves y verifique las firmas.",
+      "disclosure": "Bloquee archivos y detalles de error innecesarios. Rote de inmediato cualquier clave o contraseña expuesta; borrarla no basta.",
+      "config": "Desactive funciones y valores por defecto sin uso y aplique las cabeceras de seguridad y TLS recomendadas. Extienda el cambio a otros servidores.",
+      "dependency": "Actualice a la versión corregida. Si aún no puede, aplique la mitigación del proveedor y reduzca la exposición.",
+      "other": "No hay una guía estándar para esta clase. Revise la evidencia y el informe, corrija la causa y vuelva a probar.",
+      "crypto": "Desactive los cifrados y protocolos débiles y use TLS 1.2 o posterior con un certificado válido. Guarde las contraseñas con un hash específico como bcrypt o Argon2."
+    },
+    "gate": {
+      "title": "Puerta de CI",
+      "desc": "Decide si una compilación puede pasar según los resultados de una tarea. No inicia un análisis nuevo.",
+      "noTasks": "Primero cree una tarea",
+      "policy": "Criterio de bloqueo",
+      "task": "Tarea",
+      "failOn": "Gravedad mínima que bloquea",
+      "max": "Hallazgos permitidos",
+      "verifiedOnly": "Contar solo hallazgos confirmados o reproducidos",
+      "result": "Veredicto actual",
+      "verdict": {
+        "pass": "Aprobado",
+        "fail": "Bloqueado",
+        "incomplete": "Análisis sin terminar"
+      },
+      "verdictDesc": {
+        "pass": "Ningún hallazgo abierto supera el criterio.",
+        "fail": "Estos hallazgos superan el criterio, así que la compilación falla.",
+        "incomplete": "La tarea no ha terminado, así que no puede darse por segura. La compilación también falla en este estado."
+      },
+      "more": "y {count} más",
+      "connect": "Conectar un pipeline",
+      "stepToken": "Cree un token de CI y guárdelo como el secreto ARTEX_TOKEN.",
+      "openTokens": "Abrir tokens de API",
+      "stepRunner": "Una dirección 127.0.0.1 solo funciona con un runner autoalojado en este equipo. No use ese runner en un repositorio público donde terceros puedan abrir pull requests.",
+      "stepTask": "Un análisis nuevo tiene otro número de tarea; actualice también el valor task.",
+      "copy": "Copiar código"
+    },
+    "token": {
+      "title": "Tokens de API",
+      "desc": "Permite a los scripts leer resultados sin la contraseña de administrador. No puede cambiar ajustes ni ejecutar tareas.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. github-actions",
+      "scope": "Permiso",
+      "scopes": {
+        "ci": "Veredicto de CI y SARIF",
+        "report": "CI, informes y correcciones"
+      },
+      "expires": "Caducidad",
+      "days": "{count} días",
+      "create": "Crear token",
+      "status": "Estado",
+      "lastUsed": "Último uso",
+      "action": "Acción",
+      "states": {
+        "active": "Activo",
+        "expired": "Caducado",
+        "revoked": "Revocado"
+      },
+      "empty": "Aún no hay tokens",
+      "revoke": "Revocar",
+      "revoked": "Token revocado",
+      "revokeTitle": "¿Revocar {name}?",
+      "revokeDesc": "Los scripts que usan este token perderán el acceso de inmediato. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "createdTitle": "Token creado",
+      "createdDesc": "Solo se muestra una vez. Cópielo en un lugar seguro antes de cerrar.",
+      "copy": "Copiar token"
+    },
+    "import": {
+      "title": "Importar resultados",
+      "desc": "Convierte el archivo de resultados de otro escáner en hallazgos. Admite SARIF, Nuclei JSON/JSONL y ZAP JSON.",
+      "task": "Tarea",
+      "noTask": "Sin tarea",
+      "file": "Archivo de resultados",
+      "hint": "Al elegir un archivo se muestra primero una vista previa. Hasta 20 MB y 5000 resultados.",
+      "tooLarge": "El archivo supera los 20 MB",
+      "found": "Hallazgos nuevos en este archivo {tool}: {added}. Omitidos: {duplicate} ya existentes, {info} informativos.",
+      "done": "Hallazgos añadidos: {added}. Omitidos: {duplicate} ya existentes, {info} informativos.",
+      "severity": "Gravedad",
+      "name": "Nombre",
+      "class": "Tipo",
+      "more": "y {count} más",
+      "submit": "Añadir {count}",
+      "openBoard": "Abrir el tablero"
+    },
+    "cve": {
+      "title": "Datos de CVE",
+      "desc": "Compruebe si un CVE se usa en ataques reales. Los resultados influyen en el orden del tablero.",
+      "lookup": "Consultar CVE",
+      "refresh": "Actualizar los CVE de los hallazgos",
+      "privacy": "Solo se conecta al exterior al pulsar un botón. FIRST (EPSS) recibe únicamente los identificadores CVE; la lista de CISA se descarga completa.",
+      "kev": "Explotado (CISA KEV)",
+      "epss": "Probabilidad a 30 días (EPSS)",
+      "findings": "Hallazgos abiertos",
+      "fetched": "Consultado",
+      "exploited": "Explotado",
+      "ransomware": "Usado por ransomware",
+      "notListed": "No figura",
+      "unknown": "Sin consultar",
+      "updated": "Datos de CVE actualizados",
+      "empty": "Ningún hallazgo menciona un CVE. Puede consultar uno arriba."
+    },
+    "standards": {
+      "title": "Estándares",
+      "desc": "Hallazgos abiertos clasificados según OWASP Top 10 y MITRE ATT&CK.",
+      "task": "Tarea",
+      "allTasks": "Todas las tareas",
+      "download": "Descargar capa de ATT&CK Navigator",
+      "noAttack": "Ninguna técnica coincide",
+      "note": "La asignación se deduce del nombre del tipo; revísela antes de usarla en un informe. Cero no significa que el punto sea seguro.",
+      "unmapped": "Sin clasificar: {ids}"
+    },
+    "compare": {
+      "title": "Comparar análisis",
+      "desc": "Compara los hallazgos abiertos de dos tareas sobre el mismo objetivo.",
+      "base": "Tarea anterior",
+      "head": "Tarea posterior",
+      "choose": "Elija dos tareas para comparar",
+      "unfinished": "Una tarea no ha terminado; el resultado puede cambiar.",
+      "kind": {
+        "new": "Nuevo",
+        "gone": "No visto",
+        "same": "Sin cambios"
+      },
+      "change": "Cambio",
+      "name": "Hallazgo",
+      "severity": "Gravedad",
+      "empty": "Ninguna tarea tiene hallazgos abiertos",
+      "note": "«No visto» puede significar que se corrigió, que la tarea posterior no lo probó o que ya se cerró allí. Confírmelo con una nueva prueba."
+    },
+    "library": {
+      "title": "Guía de correcciones",
+      "desc": "Anote cómo corrige su equipo cada problema y el tablero lo mostrará junto a los hallazgos que coincidan.",
+      "add": "Añadir nota",
+      "edit": "Editar nota",
+      "remove": "Eliminar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "keyword": "Palabra clave",
+      "keywordHint": "La nota aparece cuando el tipo o el nombre del hallazgo contiene la palabra clave, sin distinguir mayúsculas.",
+      "name": "Título",
+      "body": "Cómo corregirlo",
+      "empty": "Aún no hay notas",
+      "saved": "Guardado",
+      "removed": "Eliminado",
+      "removeTitle": "¿Eliminar «{name}»?",
+      "removeDesc": "También desaparecerá del tablero y no se podrá recuperar."
+    },
+    "sla": {
+      "title": "Plazos",
+      "desc": "Fije cuántos días puede seguir abierta cada gravedad y vea lo atrasado.",
+      "daysFor": "{severity} (días)",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "overdue": "Atrasado",
+      "soon": "Vence en 7 días",
+      "ontrack": "En plazo",
+      "due": "Vence",
+      "fix": "Corrección",
+      "severity": "Gravedad",
+      "assignee": "Responsable",
+      "late": "{count, plural, one {# día de retraso} other {# días de retraso}}",
+      "left": "{count, plural, =0 {vence hoy} one {queda # día} other {quedan # días}}",
+      "manual": "fijado en el tablero",
+      "policy": "según gravedad",
+      "empty": "No queda nada por corregir",
+      "note": "Prevalece la fecha fijada en el tablero. Si no la hay, se cuenta desde el día en que se registró el hallazgo."
     }
   }
 }

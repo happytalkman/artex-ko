@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/db"
@@ -20,13 +21,19 @@ const (
 const (
 	errTaskMetaRequestTooLarge = "요청 본문이 너무 큽니다"
 	errTaskMetaNoFields        = "name 또는 pinned 중 하나는 반드시 제공해야 합니다"
-	errTaskMetaNameEmpty       = "작업 이름은 비워 둘 수 없습니다"
+	// errTaskMetaScheduleInvalidFmt 는 cron 파서 오류 상세를 %s 로 받는다.
+	errTaskMetaScheduleInvalidFmt = "예약(schedule) cron 식이 올바르지 않습니다: %s"
+	errTaskMetaScheduleNever      = "예약(schedule) cron 식이 앞으로 한 번도 실행되지 않습니다"
+	errTaskMetaTaskTypeInvalid    = "task_type 은 pentest 또는 ctf 여야 합니다"
+	errTaskMetaNameEmpty          = "작업 이름은 비워 둘 수 없습니다"
 	// errTaskMetaNameTooLongFmt 는 fmt.Sprintf 로 상한을 채우는 형식 문자열이다.
 	errTaskMetaNameTooLongFmt = "작업 이름은 최대 %d자까지 입력할 수 있습니다"
 )
 
-// updateTaskMetadata changes list-only task metadata. It intentionally does not
-// touch lifecycle state, scheduling, or the task's immutable description/goal.
+// updateTaskMetadata changes task metadata: list fields (name, pinned) plus the
+// continuous-monitoring schedule and task type. It intentionally does not touch
+// lifecycle state or the task's immutable description/goal; a schedule only
+// takes effect when the scheduler later finds it due.
 func (s *Server) updateTaskMetadata(w http.ResponseWriter, r *http.Request) {
 	taskID := r.PathValue("id")
 	if _, ok := s.m.Task(taskID); !ok {
@@ -35,8 +42,10 @@ func (s *Server) updateTaskMetadata(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxTaskMetadataRequestSize)
 	var request struct {
-		Name   *string `json:"name"`
-		Pinned *bool   `json:"pinned"`
+		Name     *string `json:"name"`
+		Pinned   *bool   `json:"pinned"`
+		Schedule *string `json:"schedule"`  // 5필드 cron 식; "" 는 예약 해제
+		TaskType *string `json:"task_type"` // pentest|ctf
 	}
 	if err := decode(r, &request); err != nil {
 		var tooLarge *http.MaxBytesError
@@ -47,7 +56,7 @@ func (s *Server) updateTaskMetadata(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if request.Name == nil && request.Pinned == nil {
+	if request.Name == nil && request.Pinned == nil && request.Schedule == nil && request.TaskType == nil {
 		writeErr(w, http.StatusBadRequest, errTaskMetaNoFields)
 		return
 	}
@@ -63,7 +72,30 @@ func (s *Server) updateTaskMetadata(w http.ResponseWriter, r *http.Request) {
 		}
 		request.Name = &name
 	}
-	task, err := s.m.UpdateTaskMetadata(taskID, db.TaskPatch{Name: request.Name, Pinned: request.Pinned})
+	if request.Schedule != nil {
+		expr := strings.Join(strings.Fields(*request.Schedule), " ")
+		if expr != "" {
+			spec, err := parseCron(expr)
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, fmt.Sprintf(trMsg(errTaskMetaScheduleInvalidFmt), err.Error()))
+				return
+			}
+			if spec.Next(time.Now()).IsZero() {
+				writeErr(w, http.StatusBadRequest, errTaskMetaScheduleNever)
+				return
+			}
+		}
+		request.Schedule = &expr
+	}
+	if request.TaskType != nil {
+		tt := strings.ToLower(strings.TrimSpace(*request.TaskType))
+		if !db.ValidTaskType(tt) {
+			writeErr(w, http.StatusBadRequest, errTaskMetaTaskTypeInvalid)
+			return
+		}
+		request.TaskType = &tt
+	}
+	task, err := s.m.UpdateTaskMetadata(taskID, db.TaskPatch{Name: request.Name, Pinned: request.Pinned, Schedule: request.Schedule, TaskType: request.TaskType})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return

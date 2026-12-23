@@ -50,7 +50,25 @@ type Task struct {
 	// list_untested_assets、态势里不注入 coverage 块(scope 字段仍保留)。company 关联
 	// (task_scope kind=company)与此开关无关，永不受影响。见 db/task_scope.go。
 	CoverageEnabled bool `json:"coverage_enabled"`
+	// 연속 모니터링: Schedule 은 5필드 cron 식('' = 예약 없음), ScheduleLastRunAt 은
+	// 마지막으로 예약 실행을 걸어 준 시각(nil = 아직 없음). TaskType 은 pentest|ctf.
+	Schedule          string     `json:"schedule"`
+	ScheduleLastRunAt *time.Time `json:"schedule_last_run_at,omitempty"`
+	TaskType          string     `json:"task_type"`
+	// ScopeEnforce turns on the task's authorization boundary (default false).
+	// When on, a worker tool call may only reach hosts registered in
+	// task_scope. See TaskScopePolicy and package roe.
+	ScopeEnforce bool `json:"scope_enforce"`
 }
+
+// 작업 유형(tasks.task_type).
+const (
+	TaskTypePentest = "pentest"
+	TaskTypeCTF     = "ctf"
+)
+
+// ValidTaskType reports whether s is a known task type.
+func ValidTaskType(s string) bool { return s == TaskTypePentest || s == TaskTypeCTF }
 
 // TaskDeleteResult reports optional related-data cleanup performed in the same
 // transaction as the task/exploration delete.
@@ -154,6 +172,10 @@ type TaskCreateOptions struct {
 	// CoverageEnabled 是「资产覆盖度功能」开关;nil=默认开(true)，让不关心该开关的创建
 	// 路径(编排 spawn、老 API)沿用原行为。仅 web 创建任务时可显式传 false 关闭。
 	CoverageEnabled *bool
+	// ScopeEnforce enables the task's authorization boundary from creation;
+	// nil keeps the default (off). It can be switched on later through
+	// UpdateTask.
+	ScopeEnforce *bool
 	// InterceptRules 是任务级资产拦截规则,创建时随任务在同一事务内写入 task_intercept_rules。
 	InterceptRules []TaskInterceptRuleInput
 }
@@ -198,6 +220,7 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 	}
 	opts.PlanHeartbeatSeconds = normalizeHeartbeat(opts.PlanHeartbeatSeconds)
 	coverageEnabled := opts.CoverageEnabled == nil || *opts.CoverageEnabled
+	scopeEnforce := opts.ScopeEnforce != nil && *opts.ScopeEnforce
 	var categoryName string
 	if opts.CategoryID != nil {
 		if *opts.CategoryID <= 0 {
@@ -224,11 +247,12 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 		CompanyIDs:     append([]int64(nil), opts.CompanyIDs...),
 		TimeoutSeconds: opts.TimeoutSeconds, PlanHeartbeatSeconds: opts.PlanHeartbeatSeconds,
 		CoverageEnabled: coverageEnabled,
+		ScopeEnforce:    scopeEnforce,
 	}
 	if err := tx.QueryRow(`
-INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled)
-VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9)
-RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
+INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled, scope_enforce)
+VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9,$10)
+RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled, scopeEnforce).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
 		return nil, err
 	}
 	if err := insertTaskRelations(tx, t.ID, opts.SourceTaskIDs); err != nil {
@@ -344,11 +368,12 @@ func insertTaskLLMProfiles(tx *sql.Tx, taskID int64, profileIDs []int64) error {
 
 const taskCols = `id, COALESCE(name,''), category_id,
 COALESCE((SELECT category.name FROM task_categories category WHERE category.id=tasks.category_id),''),
-description, goal, exploration_id, status, paused, queued, queued_at, COALESCE(queue_mode,''), llm_profile_id, active_llm_profile_id, COALESCE(parent_ref,''), pinned_at, created_at, completed_at, COALESCE(timeout_seconds,0), COALESCE(plan_heartbeat_seconds,300), COALESCE(coverage_enabled,true), first_run_at, deadline_at`
+description, goal, exploration_id, status, paused, queued, queued_at, COALESCE(queue_mode,''), llm_profile_id, active_llm_profile_id, COALESCE(parent_ref,''), pinned_at, created_at, completed_at, COALESCE(timeout_seconds,0), COALESCE(plan_heartbeat_seconds,300), COALESCE(coverage_enabled,true), first_run_at, deadline_at,
+COALESCE(schedule,''), schedule_last_run_at, COALESCE(task_type,'pentest'), COALESCE(scope_enforce,false)`
 
 func scanTask(sc interface{ Scan(...any) error }) (*Task, error) {
 	var t Task
-	if err := sc.Scan(&t.ID, &t.Name, &t.CategoryID, &t.CategoryName, &t.Description, &t.Goal, &t.ExplorationID, &t.Status, &t.Paused, &t.Queued, &t.QueuedAt, &t.QueueMode, &t.LLMProfileID, &t.ActiveLLMProfileID, &t.ParentRef, &t.PinnedAt, &t.CreatedAt, &t.CompletedAt, &t.TimeoutSeconds, &t.PlanHeartbeatSeconds, &t.CoverageEnabled, &t.FirstRunAt, &t.DeadlineAt); err != nil {
+	if err := sc.Scan(&t.ID, &t.Name, &t.CategoryID, &t.CategoryName, &t.Description, &t.Goal, &t.ExplorationID, &t.Status, &t.Paused, &t.Queued, &t.QueuedAt, &t.QueueMode, &t.LLMProfileID, &t.ActiveLLMProfileID, &t.ParentRef, &t.PinnedAt, &t.CreatedAt, &t.CompletedAt, &t.TimeoutSeconds, &t.PlanHeartbeatSeconds, &t.CoverageEnabled, &t.FirstRunAt, &t.DeadlineAt, &t.Schedule, &t.ScheduleLastRunAt, &t.TaskType, &t.ScopeEnforce); err != nil {
 		return nil, err
 	}
 	t.Pinned = t.PinnedAt != nil
@@ -390,12 +415,18 @@ ORDER BY (pinned_at IS NOT NULL) DESC, pinned_at DESC NULLS LAST, id DESC`)
 
 // TaskPatch updates task list metadata without changing execution state.
 type TaskPatch struct {
-	Name   *string
-	Pinned *bool
+	Name     *string
+	Pinned   *bool
+	Schedule *string // 5필드 cron 식; "" 는 예약 해제. 검증은 호출자(server) 책임.
+	TaskType *string // pentest|ctf. 검증은 호출자 책임.
+	// ScopeEnforce 는 인가 범위 강제 스위치다. 켠 즉시 다음 도구 호출부터 적용된다:
+	// 가드는 이 값을 호출마다 DB 에서 다시 읽는다(TaskScopePolicy).
+	ScopeEnforce *bool
 }
 
-// UpdateTask applies a partial task name/pin mutation and returns the updated row.
-// Re-pinning an already pinned task preserves its original position.
+// UpdateTask applies a partial task name/pin/schedule/type/scope mutation and
+// returns the updated row. Re-pinning an already pinned task preserves its
+// original position.
 func (d *DB) UpdateTask(id int64, patch TaskPatch) (*Task, error) {
 	task, err := scanTask(d.QueryRow(`UPDATE tasks SET
 	name = CASE WHEN $2::boolean THEN $3 ELSE name END,
@@ -403,9 +434,16 @@ func (d *DB) UpdateTask(id int64, patch TaskPatch) (*Task, error) {
 		WHEN $4::boolean IS NULL THEN pinned_at
 		WHEN $4::boolean THEN COALESCE(pinned_at, now())
 		ELSE NULL
-	END
+	END,
+	schedule = CASE WHEN $5::boolean THEN $6 ELSE schedule END,
+	-- 예약 식이 바뀌면 기준 시각을 지금으로 다시 잡는다: 바꾼 직후 과거 슬롯이 한꺼번에 발화하지 않게.
+	schedule_last_run_at = CASE WHEN $5::boolean AND $6 IS DISTINCT FROM schedule THEN now() ELSE schedule_last_run_at END,
+	task_type = CASE WHEN $7::boolean THEN $8 ELSE task_type END,
+	scope_enforce = CASE WHEN $9::boolean THEN $10 ELSE scope_enforce END
 WHERE id=$1 AND deleted_at IS NULL
-RETURNING `+taskCols, id, patch.Name != nil, patch.Name, patch.Pinned))
+RETURNING `+taskCols, id, patch.Name != nil, patch.Name, patch.Pinned,
+		patch.Schedule != nil, patch.Schedule, patch.TaskType != nil, patch.TaskType,
+		patch.ScopeEnforce != nil, patch.ScopeEnforce))
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -651,4 +689,41 @@ DELETE FROM assets a USING deletable d WHERE a.id=d.id`, id, expID)
 		return result, err
 	}
 	return result, tx.Commit()
+}
+
+// ScheduledTask is the minimal view the scheduler needs to decide whether a
+// task's cron schedule is due.
+type ScheduledTask struct {
+	ID                int64
+	Schedule          string
+	ScheduleLastRunAt *time.Time
+	CreatedAt         time.Time
+}
+
+// ListScheduledTasks returns alive tasks that carry a non-empty cron schedule.
+// Whether each one is actually due is decided by the caller (cron parsing lives
+// in the server package).
+func (d *DB) ListScheduledTasks() ([]ScheduledTask, error) {
+	rows, err := d.Query(`SELECT id, schedule, schedule_last_run_at, created_at FROM tasks
+WHERE deleted_at IS NULL AND COALESCE(schedule,'') <> '' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ScheduledTask
+	for rows.Next() {
+		var t ScheduledTask
+		if err := rows.Scan(&t.ID, &t.Schedule, &t.ScheduleLastRunAt, &t.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// SetTaskScheduleLastRun records that the scheduler handled the slot at `at`
+// (fired it, or deliberately skipped it because the task was still busy).
+func (d *DB) SetTaskScheduleLastRun(taskID int64, at time.Time) error {
+	_, err := d.Exec(`UPDATE tasks SET schedule_last_run_at=$2 WHERE id=$1`, taskID, at)
+	return err
 }

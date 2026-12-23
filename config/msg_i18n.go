@@ -128,6 +128,11 @@ var logCatalog = map[string]map[string]string{
 		"zh": "[notify] 后台通知发送循环已通过 %s 关闭（仅测试）— 不会发送漏洞 IM 通知",
 		"es": "[notify] el bucle de notificaciones en segundo plano se desactivó mediante %s (solo pruebas) — no se enviarán alertas IM de vulnerabilidades",
 	},
+	"[engine] 기존 작업 복원이 %s 로 꺼졌습니다(테스트 전용) — DB 에 남아 있는 미완료 작업의 플래너·워커 루프를 시작하지 않습니다": {
+		"en": "[engine] restoring existing tasks disabled via %s (test only) — planner/worker loops of unfinished tasks left in the database are not started",
+		"zh": "[engine] 已通过 %s 关闭现有任务恢复（仅测试）— 不会启动数据库中遗留的未完成任务的 planner/worker 循环",
+		"es": "[engine] la restauración de tareas existentes se desactivó mediante %s (solo pruebas) — no se inician los bucles planner/worker de las tareas sin terminar que quedaron en la base de datos",
+	},
 	"[mcp] %s 에서 도구 %d개를 발견해 캐시했습니다": {
 		"en": "[mcp] from %s, discovered and cached %d tool(s)",
 		"zh": "[mcp] 从 %s 发现并缓存了 %d 个工具",
