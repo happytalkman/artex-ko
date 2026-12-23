@@ -69,6 +69,7 @@ func FindingsMarkdown(fs []*db.DBFinding, generatedAt time.Time) string {
 		if f.VulnClass != "" {
 			fmt.Fprintf(&b, "- **유형**: %s\n", f.VulnClass)
 		}
+		b.WriteString(findingCVSSMarkdown(f))
 		fmt.Fprintf(&b, "- **상태**: %s\n", nz(f.Status, "pending"))
 		if desc := strings.TrimSpace(f.TaskDescription); desc != "" {
 			fmt.Fprintf(&b, "- **소속 작업**: %s\n", desc)
@@ -91,6 +92,21 @@ func FindingsMarkdown(fs []*db.DBFinding, generatedAt time.Time) string {
 	return b.String()
 }
 
+// findingCVSSMarkdown 은 CVSS 항목 한 줄이다. 점수도 유효한 벡터도 없으면 빈 문자열이다.
+func findingCVSSMarkdown(f *db.DBFinding) string {
+	score := f.CvssScore
+	if score <= 0 && f.CvssVector != "" {
+		score, _ = db.CalcCVSS31Score(f.CvssVector)
+	}
+	if score <= 0 {
+		return ""
+	}
+	if f.CvssVector == "" {
+		return fmt.Sprintf("- **CVSS**: %.1f\n", score)
+	}
+	return fmt.Sprintf("- **CVSS**: %.1f (%s)\n", score, f.CvssVector)
+}
+
 // SingleFindingMarkdown 은 개별 취약점을 독립된 Markdown 한 건으로 렌더링한다(「취약점 하나당 파일 하나」 묶음에 사용).
 func SingleFindingMarkdown(f *db.DBFinding, generatedAt time.Time) string {
 	var b strings.Builder
@@ -99,6 +115,7 @@ func SingleFindingMarkdown(f *db.DBFinding, generatedAt time.Time) string {
 		fmt.Fprintf(&b, "- **유형**: %s\n", f.VulnClass)
 	}
 	fmt.Fprintf(&b, "- **심각도**: %s\n", nz(f.Severity, "info"))
+	b.WriteString(findingCVSSMarkdown(f))
 	fmt.Fprintf(&b, "- **상태**: %s\n", nz(f.Status, "pending"))
 	if desc := strings.TrimSpace(f.TaskDescription); desc != "" {
 		fmt.Fprintf(&b, "- **소속 작업**: %s\n", desc)

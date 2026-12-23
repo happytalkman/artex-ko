@@ -148,7 +148,9 @@ func taskStampName(title string) string {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
 			b.WriteRune(r)
 		default:
-			b.WriteByte('-')
+			if b.Len() > 0 && !strings.HasSuffix(b.String(), "-") {
+				b.WriteByte('-')
+			}
 		}
 		if b.Len() >= 48 {
 			break
