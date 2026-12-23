@@ -18,7 +18,7 @@ const (
 type GatePolicy struct {
 	FailOn       string `json:"fail_on"`       // lowest severity that blocks
 	Max          int    `json:"max"`           // blocking findings tolerated
-	VerifiedOnly bool   `json:"verified_only"` // count only confirmed or reproduced findings
+	VerifiedOnly bool   `json:"verified_only"` // count only findings that IsVerified
 }
 
 // GateResult is the outcome for one task.
@@ -43,7 +43,7 @@ func Evaluate(findings []*db.DBFinding, retests map[int64]string, finished bool,
 		if known && rank < severityImpact[policy.FailOn] {
 			continue
 		}
-		if policy.VerifiedOnly && !IsVerified(f.Status, retests[f.ID]) {
+		if policy.VerifiedOnly && !IsVerified(f, retests[f.ID]) {
 			continue
 		}
 		_, target := groupKey(f)

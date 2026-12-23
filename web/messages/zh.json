@@ -450,6 +450,11 @@
       "queued": "排队中",
       "running": "运行中",
       "timeout": "已超时"
+    },
+    "verification": {
+      "verified": "已验证",
+      "unverified": "未验证",
+      "false_positive": "验证为误报"
     }
   },
   "userMenu": {
@@ -835,6 +840,32 @@
           "inactive": "范围强制已关闭，目前不生效。",
           "placeholder": "例如 pay.example.com 或 10.0.0.1",
           "remove": "删除排除目标 {target}"
+        },
+        "window": {
+          "label": "允许时段",
+          "desc": "开启范围强制后,仅可在此时段内访问目标。留空表示不限制。已在运行的命令不会因时段结束而中断。",
+          "inactive": "范围强制已关闭,当前不生效。",
+          "from": "开始日期",
+          "until": "结束日期",
+          "start": "每日开始",
+          "end": "每日结束",
+          "days": "星期",
+          "timezone": "时间基准:{tz}",
+          "save": "保存",
+          "clear": "取消限制"
+        },
+        "check": {
+          "label": "范围预检",
+          "desc": "输入目标或命令,查看已登记范围如何判定,不会执行任何操作。",
+          "placeholder": "例如 api.example.com 或 curl https://example.com",
+          "run": "检查",
+          "allowed": "允许",
+          "denied": "超出范围",
+          "excluded": "已排除",
+          "ignored": "始终允许",
+          "notEnforced": "范围强制已关闭,实际不会拦截。",
+          "windowClosed": "当前不在允许时段内,开启范围强制时会拦截对目标的访问。",
+          "failed": "检查失败"
         }
       },
       "heartbeat": {
@@ -1688,6 +1719,11 @@
         "verification": "补充验证",
         "supporting": "辅助证据"
       }
+    },
+    "verification": {
+      "label": "验证",
+      "all": "全部验证结果",
+      "rationale": "验证依据"
     }
   },
   "copyButton": {
@@ -4024,7 +4060,7 @@
       "task": "任务",
       "failOn": "触发阻止的最低严重程度",
       "max": "允许数量",
-      "verifiedOnly": "仅统计已确认或已复现的漏洞",
+      "verifiedOnly": "仅统计已确认、已复现或已验证的漏洞",
       "result": "当前判定",
       "verdict": {
         "pass": "通过",

@@ -71,7 +71,9 @@ import type {
   NotificationMeta,
   PromptVar,
   PromptVersion,
+  ScopeCheckResult,
   ScopeDefault,
+  ScopeWindow,
   SessionTokenUsage,
   Settings,
   Severity,
@@ -231,6 +233,7 @@ function findingFilterParams(q: Omit<FindingQuery, "page" | "pageSize">): URLSea
   const p = new URLSearchParams();
   if (q.severity && q.severity !== "all") p.set("severity", q.severity);
   if (q.status && q.status !== "all") p.set("status", q.status);
+  if (q.verification && q.verification !== "all") p.set("verification", q.verification);
   if (q.vulnclass && q.vulnclass !== "all") p.set("vulnclass", q.vulnclass);
   if (q.task && q.task !== "all") p.set("task_id", q.task);
   if (q.query?.trim()) p.set("q", q.query.trim());
@@ -443,13 +446,20 @@ export const api = {
 
   // 本任务测试范围列表（含继承自来源任务的范围）와 범위 강제 상태.
   taskScope: (id: string) =>
-    get<{ scope: TaskScopeRow[]; exclude?: string[]; enforce?: TaskScopeEnforceState }>(`/tasks/${id}/scope`),
+    get<{ scope: TaskScopeRow[]; exclude?: string[]; window?: ScopeWindow; enforce?: TaskScopeEnforceState }>(
+      `/tasks/${id}/scope`,
+    ),
   // 작업의 인가 범위 강제 스위치. 다음 도구 호출부터 바로 적용된다.
   setTaskScopeEnforce: (id: string, enabled: boolean) =>
     put<TaskScopeEnforceState>(`/tasks/${id}/scope-enforce`, { enabled }),
   // 작업의 제외 대상 목록을 통째로 바꾼다. 범위 강제가 켜져 있는 동안 항상 차단된다.
   setTaskScopeExclude: (id: string, exclude: string[]) =>
     put<{ exclude: string[] }>(`/tasks/${id}/scope-exclude`, { exclude }),
+  // 작업의 허용 시간대를 통째로 바꾼다. 빈 객체면 제한이 없어진다.
+  setTaskScopeWindow: (id: string, window: ScopeWindow) =>
+    put<{ window: ScopeWindow; window_open: boolean }>(`/tasks/${id}/scope-window`, window),
+  // 대상이나 명령이 등록된 범위에서 어떻게 판정되는지 실행 없이 확인한다.
+  checkTaskScope: (id: string, input: string) => post<ScopeCheckResult>(`/tasks/${id}/scope-check`, { input }),
   // 새 작업에 적용할 기본 범위.
   scopeDefault: () => get<ScopeDefault>("/scope-default"),
   setScopeDefault: (body: ScopeDefault) => put<ScopeDefault>("/scope-default", body),

@@ -191,6 +191,21 @@ function FindingDetailInner() {
                   )}
                 </CardContent>
               </Card>
+              {finding.verification_rationale && (
+                <Card>
+                  <CardHeader className="flex-row items-center justify-between">
+                    <CardTitle className="text-sm">{t("verification.rationale")}</CardTitle>
+                    {finding.verified_at && (
+                      <span className="text-xs text-muted-foreground tabular-nums">{fmtTime(finding.verified_at)}</span>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <pre className="max-h-[46vh] overflow-auto rounded-md bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap">
+                      {finding.verification_rationale}
+                    </pre>
+                  </CardContent>
+                </Card>
+              )}
               <FindingTrafficPanel
                 key={id}
                 findingId={id}
@@ -274,6 +289,11 @@ function FindingDetailInner() {
                       </SelectContent>
                     </Select>
                   )}
+                </FieldRow>
+
+                {/* 발견 검증 에이전트의 판정 */}
+                <FieldRow label={t("verification.label")}>
+                  <StatusBadge domain="verification" value={finding.verification_status ?? "unverified"} dot />
                 </FieldRow>
 
                 {/* 漏洞类型 */}

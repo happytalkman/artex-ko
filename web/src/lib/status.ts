@@ -76,6 +76,12 @@ const finding: Record<string, StatusMeta> = {
   risk_accepted: { tone: "violet" },
 };
 
+const verification: Record<string, StatusMeta> = {
+  verified: { tone: "green" },
+  unverified: { tone: "neutral" },
+  false_positive: { tone: "slate" },
+};
+
 const engine: Record<string, StatusMeta> = {
   exploring: { tone: "blue" },
   paused: { tone: "amber" },
@@ -115,6 +121,7 @@ const maps = {
   task,
   severity,
   finding,
+  verification,
   engine,
   goal,
   audit,

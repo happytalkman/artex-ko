@@ -271,7 +271,8 @@ WHERE ts.task_id=$1 ORDER BY ts.id`, taskID)
 // registrations (source='agent' / 'auto') stand in, and Basis reports that. A
 // company row contributes the company's asset scope (company_scope). ICP and
 // keyword rows name no host and contribute nothing. The task's excluded targets
-// (tasks.scope_exclude) apply on either basis.
+// (tasks.scope_exclude) and time window (tasks.scope_window) apply on either
+// basis.
 //
 // taskID <= 0 returns a policy that enforces nothing. A missing task returns
 // the sql.ErrNoRows error, which callers treat as "could not authorize".
@@ -286,6 +287,23 @@ func (s *AssetStore) TaskScopePolicy(taskID int64) (roe.Policy, error) {
 	if !enforce {
 		return roe.Policy{}, nil
 	}
+	return s.registeredPolicy(taskID)
+}
+
+// TaskScopePreview returns the policy TaskScopePolicy would enforce for the task,
+// even while enforcement is off; Enforce reports the actual switch.
+func (s *AssetStore) TaskScopePreview(taskID int64) (roe.Policy, error) {
+	active, err := s.TaskScopePolicy(taskID)
+	if err != nil || active.Enforce {
+		return active, err
+	}
+	policy, err := s.registeredPolicy(taskID)
+	policy.Enforce = false
+	return policy, err
+}
+
+// registeredPolicy builds the enforcing policy from what is registered.
+func (s *AssetStore) registeredPolicy(taskID int64) (roe.Policy, error) {
 	rows, err := s.ListTaskScope(taskID)
 	if err != nil {
 		return roe.Policy{}, err
@@ -304,7 +322,11 @@ func (s *AssetStore) TaskScopePolicy(taskID int64) (roe.Policy, error) {
 	if err != nil {
 		return roe.Policy{}, err
 	}
-	policy := roe.Policy{Enforce: true, Basis: basis}
+	window, err := s.TaskScopeWindow(taskID)
+	if err != nil {
+		return roe.Policy{}, err
+	}
+	policy := roe.Policy{Enforce: true, Basis: basis, Window: window}
 	for _, pattern := range excluded {
 		policy.Exclude = append(policy.Exclude, excludeEntry(pattern))
 	}

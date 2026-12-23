@@ -68,6 +68,39 @@ func TestRanking(t *testing.T) {
 	}
 }
 
+// TestVerifierVerdict covers the finding verifier's part in the ranking and in
+// a gate that counts only verified findings.
+func TestVerifierVerdict(t *testing.T) {
+	for _, c := range []struct {
+		status, verdict, retest string
+		verified                bool
+		confidence              float64
+	}{
+		{"pending", db.VerifyUnverified, "", false, 0.85},
+		{"pending", db.VerifyVerified, "", true, 0.98},
+		{"pending", db.VerifyVerified, "fixed", false, 0.1},
+		{"pending", db.VerifyFalsePositive, "", false, 0.1},
+		{"pending", db.VerifyFalsePositive, "reproduced", true, 0.98},
+		{"confirmed", db.VerifyFalsePositive, "", true, 0.98},
+	} {
+		x := f(1, "a", "high", c.status, "", "")
+		x.VerificationStatus = c.verdict
+		if got := IsVerified(x, c.retest); got != c.verified {
+			t.Errorf("%+v: verified = %v", c, got)
+		}
+		if got := confidence(x, c.retest); got != c.confidence {
+			t.Errorf("%+v: confidence = %v", c, got)
+		}
+		want := GatePass
+		if c.verified {
+			want = GateFail
+		}
+		if got := Evaluate([]*db.DBFinding{x}, map[int64]string{1: c.retest}, true, GatePolicy{FailOn: "high", VerifiedOnly: true}); got.Verdict != want {
+			t.Errorf("%+v: gate = %s, want %s", c, got.Verdict, want)
+		}
+	}
+}
+
 func TestCategory(t *testing.T) {
 	for class, want := range map[string]string{"SQL Injection": "injection", "저장형 XSS": "xss", "SSRF": "ssrf", "Privilege Escalation": "access",
 		"Broken Authentication": "auth", "Broken Authorization": "access", "약한 비밀번호": "auth", "만료된 인증서": "crypto", "Weak TLS cipher": "crypto", "무언가": "other"} {

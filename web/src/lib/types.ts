@@ -371,6 +371,23 @@ export interface TaskScopeEnforceState {
   basis?: "manual" | "agent";
 }
 
+// 범위 강제 중에 대상 접근을 허용할 시간대. 모두 비어 있으면 제한이 없다.
+export interface ScopeWindow {
+  from?: string; // RFC 3339
+  until?: string;
+  start?: string; // HH:MM, end 가 start 이하면 자정을 넘긴다
+  end?: string;
+  days?: number[]; // 0=일요일 … 6=토요일
+  tz?: string; // IANA 시간대
+}
+
+export interface ScopeCheckResult {
+  results: { target: string; verdict: "allowed" | "denied" | "excluded" | "ignored" }[];
+  enforced: boolean;
+  basis?: "manual" | "agent";
+  window_open: boolean;
+}
+
 // 새 작업이 시작할 때 갖는 인가 범위. enabled 이면 범위 강제를 켠 채로 만들고 두 목록을 함께 등록한다.
 export interface ScopeDefault {
   enabled: boolean;
@@ -502,6 +519,9 @@ export interface FindingAsset {
   label: string;
 }
 
+export const VERIFICATION_STATUSES = ["verified", "unverified", "false_positive"] as const;
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
 export interface Finding {
   traffic_count?: number;
   evidence_version?: number;
@@ -516,6 +536,10 @@ export interface Finding {
   summary: string;
   evidence: string;
   report?: string; // 详细报告(Markdown);仅详情接口返回,列表为空
+  // 발견 검증 에이전트의 판정. 사람이 정하는 status 와 별개다.
+  verification_status?: VerificationStatus;
+  verification_rationale?: string;
+  verified_at?: string;
   intent_id?: string;
   param_id?: string;
   task_id?: string;
@@ -589,6 +613,7 @@ export interface FindingQuery {
   pageSize: number;
   severity?: "all" | Severity;
   status?: "all" | FindingStatus;
+  verification?: "all" | VerificationStatus;
   vulnclass?: string;
   task?: string; // 任务 id;"all"/空 = 不按任务筛选
   query?: string;

@@ -217,3 +217,39 @@ func (s *AssetStore) SetTaskScopeExclude(taskID int64, patterns []string) ([]str
 	}
 	return out, nil
 }
+
+// TaskScopeWindow returns the time during which the task may reach its targets.
+func (s *AssetStore) TaskScopeWindow(taskID int64) (roe.Window, error) {
+	var raw string
+	if err := s.db.QueryRow(`SELECT scope_window::text FROM tasks WHERE id=$1`, taskID).Scan(&raw); err != nil {
+		return roe.Window{}, err
+	}
+	var w roe.Window
+	if err := json.Unmarshal([]byte(raw), &w); err != nil {
+		return roe.Window{}, fmt.Errorf("stored scope window is unreadable: %w", err)
+	}
+	return w, nil
+}
+
+// SetTaskScopeWindow validates and replaces the task's time window, returning
+// what was stored. It takes effect on the next tool call.
+func (s *AssetStore) SetTaskScopeWindow(taskID int64, w roe.Window) (roe.Window, error) {
+	w, err := w.Normalize()
+	if err != nil {
+		return roe.Window{}, err
+	}
+	raw, err := json.Marshal(w)
+	if err != nil {
+		return roe.Window{}, err
+	}
+	res, err := s.db.Exec(`UPDATE tasks SET scope_window=$2::jsonb WHERE id=$1 AND deleted_at IS NULL`, taskID, string(raw))
+	if err != nil {
+		return roe.Window{}, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return roe.Window{}, err
+	} else if n == 0 {
+		return roe.Window{}, sql.ErrNoRows
+	}
+	return w, nil
+}

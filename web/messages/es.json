@@ -450,6 +450,11 @@
       "queued": "En cola",
       "running": "En ejecución",
       "timeout": "Tiempo agotado"
+    },
+    "verification": {
+      "verified": "Verificado",
+      "unverified": "Sin verificar",
+      "false_positive": "Refutado"
     }
   },
   "userMenu": {
@@ -835,6 +840,32 @@
           "inactive": "La aplicación del alcance está desactivada, así que ahora no se aplican.",
           "placeholder": "p. ej. pay.example.com o 10.0.0.1",
           "remove": "Eliminar el objetivo excluido {target}"
+        },
+        "window": {
+          "label": "Horario permitido",
+          "desc": "Con la aplicación del alcance activada, solo se puede acceder a los objetivos en este horario. Déjelo vacío para no limitarlo. Un comando ya en ejecución no se interrumpe al cerrarse el horario.",
+          "inactive": "La aplicación del alcance está desactivada, por lo que ahora no se aplica.",
+          "from": "Desde",
+          "until": "Hasta",
+          "start": "Inicio diario",
+          "end": "Fin diario",
+          "days": "Días",
+          "timezone": "Horas en {tz}",
+          "save": "Guardar",
+          "clear": "Quitar límite"
+        },
+        "check": {
+          "label": "Comprobar alcance",
+          "desc": "Introduzca objetivos o un comando para ver cómo los evalúa el alcance registrado, sin ejecutar nada.",
+          "placeholder": "p. ej. api.example.com o curl https://example.com",
+          "run": "Comprobar",
+          "allowed": "Permitido",
+          "denied": "Fuera de alcance",
+          "excluded": "Excluido",
+          "ignored": "Siempre permitido",
+          "notEnforced": "La aplicación del alcance está desactivada, por lo que no se bloquea nada.",
+          "windowClosed": "Ahora está fuera del horario permitido, por lo que los objetivos se bloquean si se aplica el alcance.",
+          "failed": "No se pudo comprobar"
         }
       },
       "heartbeat": {
@@ -1688,6 +1719,11 @@
         "verification": "Verificación complementaria",
         "supporting": "Evidencia de apoyo"
       }
+    },
+    "verification": {
+      "label": "Verificación",
+      "all": "Todas las verificaciones",
+      "rationale": "Justificación de la verificación"
     }
   },
   "copyButton": {
@@ -4024,7 +4060,7 @@
       "task": "Tarea",
       "failOn": "Gravedad mínima que bloquea",
       "max": "Hallazgos permitidos",
-      "verifiedOnly": "Contar solo hallazgos confirmados o reproducidos",
+      "verifiedOnly": "Contar solo los hallazgos confirmados, reproducidos o verificados",
       "result": "Veredicto actual",
       "verdict": {
         "pass": "Aprobado",

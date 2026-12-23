@@ -43,18 +43,19 @@ type Factors struct {
 
 // Member is one finding inside a group.
 type Member struct {
-	ID       int64   `json:"id"`
-	TaskID   *int64  `json:"task_id"`
-	Name     string  `json:"name"`
-	Severity string  `json:"severity"`
-	Status   string  `json:"status"`
-	Retest   string  `json:"retest"` // latest completed verdict, "" when none
-	Open     bool    `json:"open"`
-	Risk     float64 `json:"risk"`
-	Factors  Factors `json:"factors"`
-	Created  string  `json:"created_at"` // RFC 3339
-	KEV      bool    `json:"kev"`        // names a CVE that CISA lists as exploited
-	tier     string
+	ID           int64   `json:"id"`
+	TaskID       *int64  `json:"task_id"`
+	Name         string  `json:"name"`
+	Severity     string  `json:"severity"`
+	Status       string  `json:"status"`
+	Retest       string  `json:"retest"`       // latest completed verdict, "" when none
+	Verification string  `json:"verification"` // verdict of the finding verifier
+	Open         bool    `json:"open"`
+	Risk         float64 `json:"risk"`
+	Factors      Factors `json:"factors"`
+	Created      string  `json:"created_at"` // RFC 3339
+	KEV          bool    `json:"kev"`        // names a CVE that CISA lists as exploited
+	tier         string
 }
 
 // Group is one problem with one fix.
@@ -84,10 +85,12 @@ func IsOpen(status string) bool {
 	return true
 }
 
-// IsVerified reports whether a person confirmed the finding or a retest
-// reproduced it.
-func IsVerified(status, retest string) bool {
-	return retest == "reproduced" || (status == db.FindingConfirmed && retest != "fixed")
+// IsVerified reports whether a person confirmed the finding, a retest
+// reproduced it, or the finding verifier told it apart from a negative control.
+// A retest that found it fixed outweighs the last two.
+func IsVerified(f *db.DBFinding, retest string) bool {
+	return retest == "reproduced" ||
+		retest != "fixed" && (f.Status == db.FindingConfirmed || f.VerificationStatus == db.VerifyVerified)
 }
 
 // Intel is what the public exploit feeds say about one CVE.
@@ -173,13 +176,13 @@ func score(f *db.DBFinding, target, retest string, intel map[string]Intel) Membe
 		}
 	}
 	m := Member{ID: f.ID, TaskID: f.TaskID, Name: strings.TrimSpace(f.Name), Severity: f.Severity,
-		Status: f.Status, Retest: retest, Open: IsOpen(f.Status), Factors: fac, tier: TierTrack, KEV: kev, Created: f.CreatedAt.Format(time.RFC3339)}
+		Status: f.Status, Retest: retest, Verification: f.VerificationStatus, Open: IsOpen(f.Status), Factors: fac, tier: TierTrack, KEV: kev, Created: f.CreatedAt.Format(time.RFC3339)}
 	if m.Name == "" {
 		m.Name = f.VulnClass
 	}
 	if m.Open {
 		m.Risk = fac.Confidence * fac.Likelihood * fac.Impact * fac.Reach
-		m.tier = tier(fac, IsVerified(f.Status, retest), kev)
+		m.tier = tier(fac, IsVerified(f, retest), kev)
 	}
 	return m
 }
@@ -204,8 +207,10 @@ func confidence(f *db.DBFinding, retest string) float64 {
 	switch {
 	case retest == "fixed": // still open, but the last retest could not reproduce it
 		return 0.1
-	case IsVerified(f.Status, retest):
+	case IsVerified(f, retest):
 		return 0.98
+	case f.VerificationStatus == db.VerifyFalsePositive: // refuted by the verifier, not yet triaged
+		return 0.1
 	case retest == "inconclusive":
 		return 0.5
 	case f.TrafficCount > 0:

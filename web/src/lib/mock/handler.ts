@@ -487,6 +487,8 @@ function mockFilterFindings(q: URLSearchParams): (typeof mockFindings)[number][]
   if (severity) list = list.filter((finding) => finding.severity === severity);
   if (status) list = list.filter((finding) => finding.status === status);
   if (vulnclass) list = list.filter((finding) => finding.vulnclass === vulnclass);
+  const verification = q.get("verification");
+  if (verification) list = list.filter((finding) => (finding.verification_status ?? "unverified") === verification);
   if (taskID === "__unassigned__") list = list.filter((finding) => !finding.task_id);
   else if (taskID) list = list.filter((finding) => finding.task_id === taskID);
   return list;
