@@ -34,6 +34,8 @@ mac:
   identity: "-"
   hardenedRuntime: false
   gatekeeperAssess: false
+  extendInfo:
+    NSMicrophoneUsageDescription: 대화 화면의 음성 입력에 마이크를 사용합니다. 음성은 이 컴퓨터 안에서만 글자로 바뀝니다.
 
 dmg:
   title: ARTEX ${version}

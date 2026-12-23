@@ -3150,6 +3150,29 @@
       "renameFailed": "Error al renombrar: {msg}",
       "pinFailed": "Error al fijar: {msg}",
       "unpinFailed": "Error al desfijar: {msg}"
+    },
+    "voice": {
+      "start": "Entrada por voz",
+      "stop": "Detener y transcribir",
+      "cancel": "Descartar grabación",
+      "transcribing": "Transcribiendo…",
+      "nothingHeard": "No se detectó voz. Inténtelo de nuevo.",
+      "failed": "Error en la entrada por voz: {error}",
+      "denied": "El acceso al micrófono está bloqueado. Permítalo en los ajustes del sistema o en el navegador.",
+      "noMicrophone": "No hay ningún micrófono conectado.",
+      "insecure": "El navegador bloquea el micrófono en esta dirección. Use HTTPS o localhost.",
+      "setup": {
+        "title": "Preparar la entrada por voz",
+        "desc": "La voz se transcribe solo en el equipo que ejecuta ARTEX y nunca se envía fuera.",
+        "engineMissing": "El equipo que ejecuta ARTEX necesita whisper-cli. En un Mac, instálelo desde la terminal con este comando.",
+        "recheck": "Comprobar de nuevo",
+        "modelMissing": "El modelo de voz ({size} MB) se descarga una sola vez desde Hugging Face.",
+        "download": "Descargar",
+        "downloading": "Descargando el modelo",
+        "progress": "{received} MB / {size} MB",
+        "downloadFailed": "Error en la descarga: {error}",
+        "ready": "Listo. Cierre esta ventana, pulse el botón del micrófono y hable."
+      }
     }
   },
   "linkTraffic": {

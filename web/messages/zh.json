@@ -3150,6 +3150,29 @@
       "renameFailed": "重命名失败：{msg}",
       "pinFailed": "置顶失败：{msg}",
       "unpinFailed": "取消置顶失败：{msg}"
+    },
+    "voice": {
+      "start": "语音输入",
+      "stop": "停止录音并转写",
+      "cancel": "放弃录音",
+      "transcribing": "正在转写…",
+      "nothingHeard": "未检测到语音,请重试。",
+      "failed": "语音输入失败:{error}",
+      "denied": "没有麦克风权限,请在系统设置或浏览器中允许。",
+      "noMicrophone": "未连接麦克风。",
+      "insecure": "浏览器在此地址禁用麦克风,请使用 HTTPS 或 localhost。",
+      "setup": {
+        "title": "准备语音输入",
+        "desc": "语音仅在运行 ARTEX 的电脑上转写,不会发送到外部。",
+        "engineMissing": "运行 ARTEX 的电脑需要 whisper-cli。在 Mac 上可在终端用以下命令安装。",
+        "recheck": "重新检查",
+        "modelMissing": "语音识别模型({size} MB)只需从 Hugging Face 下载一次。",
+        "download": "下载",
+        "downloading": "正在下载模型",
+        "progress": "{received} MB / {size} MB",
+        "downloadFailed": "下载失败:{error}",
+        "ready": "准备完成。关闭此窗口,按麦克风按钮开始说话。"
+      }
     }
   },
   "linkTraffic": {

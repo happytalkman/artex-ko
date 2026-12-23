@@ -28,6 +28,10 @@ Data shown in the CVE page comes from [EPSS](https://www.first.org/epss/) by
 FIRST.org and the [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
 Vulnerability data in the SBOM check comes from [OSV](https://osv.dev/).
 OWASP WSTG test names and OWASP Top 10:2025 category names are by the OWASP Foundation (CC BY-SA 4.0).
+
+Voice input runs the separately installed [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+command line tool (MIT). On request it downloads a converted OpenAI Whisper model and
+the Silero voice activity detector, both under MIT, from Hugging Face; neither ships with ARTEX.
 © 2026 The MITRE Corporation: ATT&CK technique names and ids are reproduced and
 distributed with the permission of The MITRE Corporation.
 

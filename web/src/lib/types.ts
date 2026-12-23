@@ -520,6 +520,15 @@ export interface FindingAsset {
 }
 
 export const VERIFICATION_STATUSES = ["verified", "unverified", "false_positive"] as const;
+export interface SpeechStatus {
+  engine: boolean; // whisper-cli 설치 여부
+  model: boolean;
+  downloading: boolean;
+  received: number;
+  size: number;
+  error?: string;
+}
+
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
 export interface Finding {

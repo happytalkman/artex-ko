@@ -3150,6 +3150,29 @@
       "renameFailed": "이름 변경 실패: {msg}",
       "pinFailed": "고정 실패: {msg}",
       "unpinFailed": "고정 해제 실패: {msg}"
+    },
+    "voice": {
+      "start": "음성으로 입력",
+      "stop": "녹음을 마치고 글자로 바꾸기",
+      "cancel": "녹음 취소",
+      "transcribing": "글자로 바꾸는 중…",
+      "nothingHeard": "말소리를 찾지 못했습니다. 다시 말씀해 주세요.",
+      "failed": "음성 입력 실패: {error}",
+      "denied": "마이크 권한이 없습니다. 시스템 설정이나 브라우저에서 마이크를 허용해 주세요.",
+      "noMicrophone": "연결된 마이크가 없습니다.",
+      "insecure": "이 주소에서는 브라우저가 마이크를 막습니다. HTTPS 나 localhost 로 접속해 주세요.",
+      "setup": {
+        "title": "음성 입력 준비",
+        "desc": "음성은 ARTEX 가 실행 중인 컴퓨터 안에서만 글자로 바뀌고 외부로 전송되지 않습니다.",
+        "engineMissing": "ARTEX 가 실행 중인 컴퓨터에 whisper-cli 가 필요합니다. 맥에서는 터미널에서 아래 명령으로 설치합니다.",
+        "recheck": "다시 확인",
+        "modelMissing": "음성 인식 모델({size}MB)을 Hugging Face 에서 한 번만 내려받으면 됩니다.",
+        "download": "내려받기",
+        "downloading": "모델 내려받는 중",
+        "progress": "{received}MB / {size}MB",
+        "downloadFailed": "내려받지 못했습니다: {error}",
+        "ready": "준비가 끝났습니다. 창을 닫고 마이크 버튼을 눌러 말씀하세요."
+      }
     }
   },
   "linkTraffic": {

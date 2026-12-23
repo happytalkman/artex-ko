@@ -53,6 +53,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { VoiceInputButton } from "@/components/voice-input-button";
 import { useSideQuestions } from "@/hooks/use-side-questions";
 import { mergeActivities } from "@/lib/activity-merge";
 import { api } from "@/lib/api";
@@ -243,6 +244,10 @@ function Composer({
             </Button>
           </>
         )}
+        <VoiceInputButton
+          onText={(text) => onChange(value.trim() ? `${value.trimEnd()} ${text}` : text)}
+          disabled={disabled && !(running && allowBtw)}
+        />
         <MentionTextarea
           className="max-h-40 min-h-10 min-w-0 flex-1 resize-none"
           rows={1}

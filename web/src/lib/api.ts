@@ -79,6 +79,7 @@ import type {
   Severity,
   SkillCall,
   SkillItem,
+  SpeechStatus,
   SSProject,
   SSTask,
   Stats,
@@ -460,6 +461,15 @@ export const api = {
     put<{ window: ScopeWindow; window_open: boolean }>(`/tasks/${id}/scope-window`, window),
   // 대상이나 명령이 등록된 범위에서 어떻게 판정되는지 실행 없이 확인한다.
   checkTaskScope: (id: string, input: string) => post<ScopeCheckResult>(`/tasks/${id}/scope-check`, { input }),
+  // 음성 입력. 녹음은 ARTEX 가 도는 컴퓨터 안에서만 글자로 바뀐다.
+  speechStatus: () => get<SpeechStatus>("/speech"),
+  speechDownload: () => post<SpeechStatus>("/speech/model"),
+  speechTranscribe: (wav: ArrayBuffer, lang: string) =>
+    http<{ text: string }>(`/speech/transcribe?lang=${encodeURIComponent(lang)}`, {
+      method: "POST",
+      body: wav,
+      headers: { "Content-Type": "audio/wav" },
+    }),
   // 새 작업에 적용할 기본 범위.
   scopeDefault: () => get<ScopeDefault>("/scope-default"),
   setScopeDefault: (body: ScopeDefault) => put<ScopeDefault>("/scope-default", body),

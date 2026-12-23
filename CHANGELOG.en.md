@@ -8,6 +8,11 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 
 ## [Unreleased] · Korean edition changes
 
+### Voice input
+
+- **Added voice input to the chat.** Press the microphone button and speak; the text lands in the message box. It is never sent automatically, so host names and addresses can be checked first. Korean, English, Chinese and Spanish are recognised, following the display language.
+- **Speech is processed only on the computer running ARTEX.** It needs `whisper-cli` from whisper.cpp (`brew install whisper-cpp`) and downloads a 575 MB model once. Recordings are deleted after transcription.
+
 ### Finding verification
 
 - **Verification results are shown in the UI.** The finding list and detail pages show the verification agent's verdict (verified, unverified, refuted) and its rationale, and the list can be filtered by it.
