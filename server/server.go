@@ -850,6 +850,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/tasks/{id}/scope/{sid}", s.taskScopeDelete)
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-enforce", s.updateTaskScopeEnforce)
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-exclude", s.updateTaskScopeExclude)
+	mux.HandleFunc("PUT /api/tasks/{id}/scope-window", s.updateTaskScopeWindow)
+	mux.HandleFunc("POST /api/tasks/{id}/scope-check", s.checkTaskScope)
 	mux.HandleFunc("GET /api/scope-default", s.getScopeDefault)
 	mux.HandleFunc("PUT /api/scope-default", s.putScopeDefault)
 	mux.HandleFunc("GET /api/tasks/{id}/goals", s.listGoals)                       // 目标管理:列出本任务全部目标
@@ -1099,6 +1101,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/intercept/tool-config", s.interceptSetToolConfig)
 	mux.HandleFunc("GET /api/intercept/judge", s.interceptGetJudgeConfig)
 	mux.HandleFunc("PUT /api/intercept/judge", s.interceptSetJudgeConfig)
+	mux.HandleFunc("GET /api/intercept/judge/usage", s.interceptJudgeUsage) // 모델 판정(대체 승인) 누적 token 사용량
 
 	// /api/* goes through CORS + JWT; everything else is served by the embedded
 	// frontend (public — auth is enforced client-side and on the API). With the
@@ -2043,9 +2046,15 @@ func (s *Server) taskScopeList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	window, err := as.TaskScopeWindow(taskID)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
 	writeJSON(w, 200, map[string]any{
 		"scope":   rows,
 		"exclude": exclude,
+		"window":  window,
 		"enforce": scopeEnforceState{Enabled: policy.Enforce, Basis: policy.Basis},
 	})
 }

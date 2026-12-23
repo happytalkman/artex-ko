@@ -34,6 +34,7 @@ import type {
   AssetInterceptRule,
   Finding,
   ModelTokenStat,
+  ScopeWindow,
   Stats,
   Task,
   TaskConstraint,
@@ -42,6 +43,8 @@ import type {
   TaskScopeEnforceState,
   TaskScopeRow,
 } from "@/lib/types";
+
+import { ScopeChecker, ScopeWindowEditor } from "../_components/scope-tools";
 
 // token 수를 간결하게 표기한다(12345 → 12.3k, 2000000 → 2M).
 function fmtTokens(n: number): string {
@@ -119,6 +122,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const [excludeInput, setExcludeInput] = React.useState("");
   const [excludeBusy, setExcludeBusy] = React.useState(false);
   const [excludeErr, setExcludeErr] = React.useState("");
+  const [scopeWindow, setScopeWindow] = React.useState<ScopeWindow | null>(null);
   // 모델별 token 사용량(상시 켜진 llm_usage 계량 원장에서 가져와 호출마다 정확하다).
   const [modelTokens, setModelTokens] = React.useState<ModelTokenStat[]>([]);
   // 목표 관리: 목표 목록 + 추가 폼 + 인라인 편집 상태.
@@ -154,6 +158,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       const resp = await api.taskScope(taskId);
       setScope(resp.scope);
       setScopeExclude(resp.exclude ?? []);
+      setScopeWindow(resp.window ?? {});
       setScopeEnforce(resp.enforce ?? null);
     } catch {
       // 무시: asset store 가 없으면 API 가 503 을 내며, 범위 카드는 자연히 비어 있다
@@ -983,6 +988,16 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               </div>
             ))}
           </div>
+          {scopeWindow && (
+            <ScopeWindowEditor
+              key={JSON.stringify(scopeWindow)}
+              taskId={taskId}
+              value={scopeWindow}
+              enforced={scopeEnforce?.enabled ?? false}
+              onSaved={setScopeWindow}
+            />
+          )}
+          <ScopeChecker taskId={taskId} />
         </CardContent>
       </Card>
       {/* Heartbeat */}

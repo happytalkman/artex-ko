@@ -552,6 +552,8 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS coverage_enabled BOOLEAN NOT NULL DEF
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_enforce BOOLEAN NOT NULL DEFAULT false;
 -- 범위 강제 중에 항상 차단할 대상(도메인·IP·CIDR 문자열 배열). 허용 범위보다 우선한다.
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_exclude JSONB NOT NULL DEFAULT '[]';
+-- 범위 강제 중에 대상 접근을 허용할 시간대(roe.Window). 빈 객체는 제한 없음.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_window JSONB NOT NULL DEFAULT '{}';
 -- queued_at makes admission FIFO reflect the actual enqueue order rather than the
 -- task creation order. queue_mode distinguishes first bootstrap from resuming an
 -- exploration that already owns goals/history.

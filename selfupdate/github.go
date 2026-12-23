@@ -12,10 +12,15 @@ import (
 
 // Repo 是发布源。写死而不是做成配置项：更新源可配等于给任何能改配置的人一条
 // 远程代码执行通道，对一个渗透测试平台来说这个口子开不得。
-const Repo = "Autumn-27/artex"
+//
+// 이 포크의 릴리스만 받는다. 상류 저장소의 바이너리로 바꾸면 이 포크에서 더한
+// 기능과 보안 수정이 사라진다.
+const Repo = "happytalkman/artex-ko"
 
-// latestURL 是 GitHub 的"最新正式版"接口。它会自动跳过 prerelease 和 draft。
-const latestURL = "https://api.github.com/repos/" + Repo + "/releases/latest"
+// releasesURL 은 최근 릴리스 목록이다. releases/latest 를 쓰지 않는 이유: 이 저장소는
+// 데스크톱 앱(desktop-v*)과 서버(v*) 릴리스를 함께 올리므로 "latest" 가 서버 패키지가
+// 없는 데스크톱 릴리스를 가리킬 수 있다.
+const releasesURL = "https://api.github.com/repos/" + Repo + "/releases?per_page=100"
 
 // allowedHosts 限定升级链路能访问的域名。配合下面的 checkRedirect，
 // 任何一跳被重定向到名单外的主机都会直接失败——这是防止 DNS 污染 / 中间人
@@ -84,9 +89,9 @@ func checkURL(u *url.URL) error {
 	return nil
 }
 
-// FetchLatest 查询最新正式版。
+// FetchLatest 는 서버 릴리스(vX.Y.Z) 가운데 버전이 가장 높은 정식판을 돌려준다.
 func FetchLatest(ctx context.Context, c *http.Client) (*Release, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, latestURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, releasesURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -107,20 +112,38 @@ func FetchLatest(ctx context.Context, c *http.Client) (*Release, error) {
 		// 未认证的 GitHub API 是每 IP 每小时 60 次，共用出口 IP 时很容易撞上。
 		return nil, fmt.Errorf("GitHub API 요청 제한에 걸렸습니다(시간당 60회). 잠시 후 다시 시도하세요")
 	case resp.StatusCode == http.StatusNotFound:
-		return nil, fmt.Errorf("저장소 %s 에 아직 정식 릴리스가 없습니다", Repo)
+		return nil, fmt.Errorf(errNoReleaseFmt, Repo)
 	case resp.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("GitHub 응답 코드 %d", resp.StatusCode)
 	}
 
-	var rel Release
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+	var rels []Release
+	if err := json.NewDecoder(resp.Body).Decode(&rels); err != nil {
 		return nil, fmt.Errorf("Release 해석 실패: %w", err)
 	}
-	if strings.TrimSpace(rel.TagName) == "" {
-		return nil, fmt.Errorf("Release 에 tag 가 없습니다")
+	var latest *Release
+	for i := range rels {
+		r := &rels[i]
+		if r.Draft || r.Prerelease || !strings.HasPrefix(r.TagName, "v") {
+			continue
+		}
+		if _, ok := parseVersion(r.TagName); !ok {
+			continue
+		}
+		if latest != nil {
+			if cmp, _ := CompareVersions(r.TagName, latest.TagName); cmp <= 0 {
+				continue
+			}
+		}
+		latest = r
 	}
-	return &rel, nil
+	if latest == nil {
+		return nil, fmt.Errorf(errNoReleaseFmt, Repo)
+	}
+	return latest, nil
 }
+
+const errNoReleaseFmt = "저장소 %s 에 아직 서버 정식 릴리스가 없습니다"
 
 // AssetName 返回当前平台对应的发布包名，与 build.sh 的 package_binary 保持一致：
 // artex-<版本>-<os>-<arch>.zip（版本号不带 v 前缀）。

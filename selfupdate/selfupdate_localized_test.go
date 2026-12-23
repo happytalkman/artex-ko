@@ -81,7 +81,7 @@ func TestCheckURLErrorsLocalized(t *testing.T) {
 }
 
 // TestFetchLatestErrorsLocalized: 버전 확인 경로의 네 가지 오류(요청 제한·미발행·기타
-// 상태·해석 실패·tag 누락)가 한국어인지 확인한다. 가짜 transport 로 네트워크를 쓰지 않는다.
+// 상태·해석 실패·서버 릴리스 없음)가 한국어인지 확인한다. 가짜 transport 로 네트워크를 쓰지 않는다.
 func TestFetchLatestErrorsLocalized(t *testing.T) {
 	ctx := context.Background()
 
@@ -103,10 +103,18 @@ func TestFetchLatestErrorsLocalized(t *testing.T) {
 	_, errJSON := FetchLatest(ctx, stubClient(http.StatusOK, "{not json"))
 	assertKoreanError(t, "bad-json", errJSON)
 
-	_, errTag := FetchLatest(ctx, stubClient(http.StatusOK, "{}"))
-	assertKoreanError(t, "missing-tag", errTag)
-	if !strings.Contains(errTag.Error(), "tag") {
-		t.Errorf("tag 누락 오류에 tag 표기가 없습니다: %q", errTag.Error())
+	_, errNone := FetchLatest(ctx, stubClient(http.StatusOK, `[{"tag_name":"desktop-v9.0.0"}]`))
+	assertKoreanError(t, "no-server-release", errNone)
+}
+
+// TestFetchLatestPicksServerRelease: 데스크톱·초안·시험판·형식이 다른 태그를 건너뛰고
+// 게시 순서가 아니라 버전이 가장 높은 서버 릴리스를 고른다.
+func TestFetchLatestPicksServerRelease(t *testing.T) {
+	rel, err := FetchLatest(context.Background(), stubClient(http.StatusOK, `[
+		{"tag_name":"desktop-v9.0.0"},{"tag_name":"v0.9.9"},{"tag_name":"v0.10.0"},{"tag_name":"0.99.0"},
+		{"tag_name":"v2.0.0","draft":true},{"tag_name":"v3.0.0","prerelease":true},{"tag_name":"v4.0.0-rc1"}]`))
+	if err != nil || rel.TagName != "v0.10.0" {
+		t.Fatalf("release = %+v, %v; want v0.10.0", rel, err)
 	}
 }
 

@@ -44,6 +44,8 @@ type Policy struct {
 	// Exclude names targets the operator put off limits. It overrides Entries
 	// and the utility hosts.
 	Exclude []Entry `json:"exclude,omitempty"`
+	// Window is when the authorized targets may be reached at all.
+	Window Window `json:"window"`
 }
 
 // Class is a policy's verdict on one destination.

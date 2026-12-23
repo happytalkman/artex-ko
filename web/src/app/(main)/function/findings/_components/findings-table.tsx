@@ -216,7 +216,12 @@ export function FindingsTable({
                       <span className="truncate font-medium">{f.name || f.vulnclass || t("table.unclassified")}</span>
                     )}
                     <span className="truncate text-xs text-muted-foreground">{f.summary}</span>
-                    <Badge variant="outline">{t("table.trafficEvidence", { count: f.traffic_count ?? 0 })}</Badge>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant="outline">{t("table.trafficEvidence", { count: f.traffic_count ?? 0 })}</Badge>
+                      {f.verification_status && f.verification_status !== "unverified" && (
+                        <StatusBadge domain="verification" value={f.verification_status} />
+                      )}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/artex/roe"
@@ -309,5 +310,45 @@ func TestScopeExcludedTargetIsBlockedWithoutAsking(t *testing.T) {
 	f := newScopeFixture(policy)
 	if blocked, message := f.call(workerCtx(), "Bash", bashInput(t, `curl https://www.acme.com/`)); blocked {
 		t.Errorf("an authorized target was blocked: %s", message)
+	}
+}
+
+// TestToolAliasIsChecked: the hooks receive the spelling the model used, which
+// must not let a call past the scope check or out of the audit log's vocabulary.
+func TestToolAliasIsChecked(t *testing.T) {
+	RegisterToolAlias("bash", "Bash")
+	f := newScopeFixture(acmeOnly)
+	if blocked, _ := f.call(workerCtx(), "bash", bashInput(t, "curl https://evil.com/")); !blocked {
+		t.Fatal("an aliased tool name bypassed the scope check")
+	}
+	if last, ok := lastAudit(f.g); !ok || last.Tool != "Bash" || !strings.Contains(last.Command, "evil.com") {
+		t.Errorf("audit = %+v, want the official name and the command", last)
+	}
+}
+
+func TestScopeWindow(t *testing.T) {
+	past := time.Now().Add(-time.Hour)
+	closed, open := acmeOnly, acmeOnly
+	closed.Window = roe.Window{Until: &past}
+	open.Window = roe.Window{From: &past}
+	for _, c := range []struct {
+		name    string
+		policy  roe.Policy
+		command string
+		blocked bool
+	}{
+		{"open", open, "curl https://acme.com/", false},
+		{"closed", closed, "curl https://acme.com/", true},
+		{"closed, own machine", closed, "curl http://127.0.0.1:8080/", false},
+		{"closed, no destination", closed, "ls -la", false},
+	} {
+		f := newScopeFixture(c.policy)
+		blocked, message := f.call(workerCtx(), "Bash", bashInput(t, c.command))
+		if blocked != c.blocked {
+			t.Errorf("%s: blocked = %v (%s)", c.name, blocked, message)
+		}
+		if blocked && (len(f.sink.logged) != 1 || !strings.Contains(f.sink.logged[0].Message, "시간대") || !strings.Contains(message, "授权测试时段")) {
+			t.Errorf("%s: message = %q, history = %+v", c.name, message, f.sink.logged)
+		}
 	}
 }

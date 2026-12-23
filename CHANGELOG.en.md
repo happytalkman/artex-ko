@@ -8,8 +8,19 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 
 ## [Unreleased] · Korean edition changes
 
+### Finding verification
+
+- **Verification results are shown in the UI.** The finding list and detail pages show the verification agent's verdict (verified, unverified, refuted) and its rationale, and the list can be filtered by it.
+- **The remediation board and CI gate use the verdict.** A verified finding counts as confirmed and a refuted one is ranked lower. Confirmation by a person or a reproducing retest outweighs a refutation.
+
 ### Security
 
+- **Added allowed hours to task scope.** Set a period, weekdays and daily hours; while scope enforcement is on, targets can be reached only then. New tool calls are blocked outside the window, but a command that is already running is not interrupted.
+- **Added a scope check.** The task page shows whether targets or a command would be allowed, out of scope or excluded, without running anything.
+- **Tool names in a different case are still checked.** Calls to `bash` instead of `Bash` are now accepted, and the scope check, intercept rules and audit log treat them as the same tool.
+- **Unreadable intercept rules now require human approval.** A database error used to count as "no rule matched" and let the call through.
+- **First-run setup stops when the password state cannot be read.** An initial password from the environment no longer overwrites an existing one.
+- **Server updates come from this repository's releases.** The previous address pointed at a repository that does not exist. Desktop releases are skipped and the highest server release (`vX.Y.Z`) is chosen.
 - **Blocked remote takeover of the first-run admin account.** An instance without a password accepted `POST /api/auth/init` unauthenticated, so whoever reached the port first could set the admin password and obtain a JWT (privately reported by Dangel). Initialisation now requires the setup token (`setup_token`) printed only on the server console at startup, and wrong attempts are rate-limited. Added `ARTEX_SETUP_TOKEN` and `ARTEX_ADMIN_PASSWORD` for unattended deployments and a token field on the `/setup` screen.
 - **Default bind address is now 127.0.0.1.** The `artex -addr` default moves from `:8787` to `127.0.0.1:8787`, and `docker-compose.yml` publishes 8787 as `${ARTEX_BIND:-127.0.0.1}`. Deployments reached from other machines must pass `-addr :8787` or set `ARTEX_BIND=0.0.0.0` in `.env`. Starting without a password on a non-loopback address logs a warning.
 - **Changing the password invalidates every existing token.** The JWT signing key is derived from the password hash, so a change through the UI, `reset-password.sh`, or a direct DB edit ends earlier sessions. Users must log in once after upgrading. The change-password response carries a fresh token so the current browser session continues.

@@ -210,7 +210,10 @@
       "setupToken": "설정 토큰",
       "setupTokenPlaceholder": "서버 콘솔 로그의 [auth] 줄에 출력된 32자 토큰",
       "setupTokenHelp": "외부에서 관리자 계정을 먼저 차지하지 못하도록, 서버를 띄운 터미널(Docker 는 docker compose logs artex)에만 출력되는 설정 토큰을 입력해야 합니다.",
-      "errorTokenEmpty": "설정 토큰을 입력해 주세요"
+      "errorTokenEmpty": "설정 토큰을 입력해 주세요",
+      "unavailableTitle": "초기화 상태를 확인할 수 없습니다",
+      "unavailableDesc": "백엔드 또는 데이터베이스를 일시적으로 사용할 수 없습니다. 이미 설정된 비밀번호를 덮어쓰지 않도록 초기화 입구를 잠시 닫았습니다. 서비스를 복구한 뒤 다시 시도해 주세요.",
+      "retry": "다시 시도"
     },
     "terms": {
       "a1Body": "본 소프트웨어(ARTEX)는 GNU Affero General Public License v3.0(AGPL-3.0)에 따라 배포되는 오픈소스 프로그램입니다. 귀하는 이 라이선스에 따라 본 소프트웨어를 자유롭게 사용·복제·수정·배포할 수 있습니다. 다만 모든 2차적 저작물(네트워크를 통해 제3자에게 제공하는 온라인 서비스를 포함합니다)도 동일하게 AGPL-3.0 으로 공개하고 이용자에게 그에 해당하는 완전한 소스 코드를 공개해야 합니다. AGPL-3.0 의 전체 조항은 함께 배포되는 LICENSE 파일을 따릅니다.",
@@ -447,6 +450,11 @@
       "queued": "대기 중",
       "running": "실행 중",
       "timeout": "시간 초과"
+    },
+    "verification": {
+      "verified": "검증됨",
+      "unverified": "미검증",
+      "false_positive": "검증 결과 오탐"
     }
   },
   "userMenu": {
@@ -458,6 +466,8 @@
       "title": "침투 테스트 보고서 (Markdown)",
       "copy": "복사",
       "loading": "불러오는 중…",
+      "loadError": "보고서를 불러오지 못했습니다. 다시 시도해 주세요.",
+      "retry": "다시 시도",
       "empty": "보고서가 없습니다",
       "copySuccess": "Markdown 을 복사했습니다",
       "copyError": "복사에 실패했습니다. 텍스트를 직접 선택해 복사하세요"
@@ -830,6 +840,32 @@
           "inactive": "범위 강제가 꺼져 있어 지금은 적용되지 않습니다.",
           "placeholder": "예: pay.example.com 또는 10.0.0.1",
           "remove": "제외 대상 {target} 삭제"
+        },
+        "window": {
+          "label": "허용 시간대",
+          "desc": "범위 강제가 켜져 있는 동안 이 시간대에만 대상에 접근할 수 있습니다. 비워 두면 제한이 없습니다. 이미 실행 중인 명령은 시간이 지나도 중단되지 않습니다.",
+          "inactive": "범위 강제가 꺼져 있어 지금은 적용되지 않습니다.",
+          "from": "시작일",
+          "until": "종료일",
+          "start": "매일 시작",
+          "end": "매일 종료",
+          "days": "요일",
+          "timezone": "시각 기준: {tz}",
+          "save": "저장",
+          "clear": "제한 없애기"
+        },
+        "check": {
+          "label": "범위 미리 확인",
+          "desc": "대상이나 명령을 넣으면 실행하지 않고 등록된 범위에서 어떻게 판정되는지 보여 줍니다.",
+          "placeholder": "예: api.example.com 또는 curl https://example.com",
+          "run": "확인",
+          "allowed": "허용",
+          "denied": "범위 밖",
+          "excluded": "제외 대상",
+          "ignored": "항상 허용",
+          "notEnforced": "범위 강제가 꺼져 있어 실제로는 차단되지 않습니다.",
+          "windowClosed": "지금은 허용 시간대가 아니어서 범위 강제 중이면 대상 접근이 차단됩니다.",
+          "failed": "확인하지 못했습니다"
         }
       },
       "heartbeat": {
@@ -1683,6 +1719,11 @@
         "verification": "보충 검증",
         "supporting": "보조 증거"
       }
+    },
+    "verification": {
+      "label": "검증",
+      "all": "전체 검증 결과",
+      "rationale": "검증 근거"
     }
   },
   "copyButton": {
@@ -1963,7 +2004,17 @@
       "loadConfigFailed": "모델 폴백 설정을 불러오지 못했습니다: {error}",
       "configSaved": "모델 폴백 설정을 저장했습니다",
       "restored": "기본 내장 템플릿으로 되돌렸습니다",
-      "restoreFailed": "복원 실패: {error}"
+      "restoreFailed": "복원 실패: {error}",
+      "usageTitle": "판정 Token 사용량",
+      "usageDesc": "모델 판정(대체 승인)의 누적 사용량입니다. 따로 집계(worker=judge)하므로 모델 프로필별 통계와 섞이지 않습니다",
+      "usageRefresh": "새로고침",
+      "usageCalls": "판정 호출",
+      "usageInput": "입력 Token",
+      "usageOutput": "출력 Token",
+      "usageCacheRead": "캐시 읽기",
+      "usageCacheWrite": "캐시 쓰기",
+      "usageDaily": "최근 30일 일별 사용량(입력 + 출력)",
+      "usageBarTitle": "{date} · {calls}회 · {tokens} tokens"
     }
   },
   "assetInterceptPage": {
@@ -4009,7 +4060,7 @@
       "task": "작업",
       "failOn": "차단할 최소 심각도",
       "max": "허용 개수",
-      "verifiedOnly": "확인되거나 재현된 취약점만 계산",
+      "verifiedOnly": "확인·재현되었거나 검증된 취약점만 계산",
       "result": "현재 판정",
       "verdict": {
         "pass": "통과",
