@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -32,12 +33,16 @@ func TestTaskReportFormatsAndSigmaHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = m.DeleteTask(task.ID, DeleteTaskOptions{}) })
+	taskID, err := strconv.ParseInt(task.ID, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
 	recorder := s.taskFindingRecorder()
 	ctx := context.Background()
 	for _, in := range []db.RecordFindingInput{
-		{TaskID: int64(task.ID), ExplorationID: task.ExplorationID, Worker: "test", VulnClass: "XSS", Name: "검색 XSS", Severity: "high",
+		{TaskID: taskID, ExplorationID: task.ExpID, Worker: "test", VulnClass: "XSS", Name: "검색 XSS", Severity: "high",
 			Summary: "검색 파라미터 반사", Evidence: "curl 'http://t.example/search?q=%3Cscript%3E'", CvssVector: "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"},
-		{TaskID: int64(task.ID), ExplorationID: task.ExplorationID, Worker: "test", VulnClass: "SSH", Name: "SSH 약한 알고리즘", Severity: "low",
+		{TaskID: taskID, ExplorationID: task.ExpID, Worker: "test", VulnClass: "SSH", Name: "SSH 약한 알고리즘", Severity: "low",
 			Summary: "약력한 MAC", Evidence: "nmap --script ssh2-enum-algos -p 22 host"},
 	} {
 		if out, err := recorder.Record(ctx, in, nil); err != nil || out == nil || out.FindingID <= 0 {

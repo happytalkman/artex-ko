@@ -1420,3 +1420,29 @@ DROP TRIGGER IF EXISTS trg_resources_upd ON resources;
 CREATE TRIGGER trg_resources_upd BEFORE UPDATE ON resources
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE INDEX IF NOT EXISTS idx_resources_name ON resources(name);
+
+-- =====================================================================
+-- O. 조치 보드·API 토큰
+-- =====================================================================
+-- 조치 묶음(remediation 패키지가 취약점에서 매번 계산한다)에 사람이 붙인 상태만 저장한다.
+-- group_key 는 계산된 값이라 외래 키가 없다. 묶음이 사라지면 행은 쓰이지 않은 채 남는다.
+CREATE TABLE IF NOT EXISTS remediation_states (
+    group_key  TEXT PRIMARY KEY,
+    state      TEXT NOT NULL DEFAULT 'todo',
+    assignee   TEXT NOT NULL DEFAULT '',
+    due_on     DATE,
+    note       TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- 자동화용 API 토큰. 원문은 저장하지 않고 SHA-256 만 둔다(원문은 발급 응답에 한 번만 나간다).
+CREATE TABLE IF NOT EXISTS api_tokens (
+    id           BIGSERIAL PRIMARY KEY,
+    name         TEXT NOT NULL,
+    scope        TEXT NOT NULL,
+    token_hash   TEXT NOT NULL UNIQUE,
+    hint         TEXT NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at   TIMESTAMPTZ NOT NULL,
+    revoked_at   TIMESTAMPTZ,
+    last_used_at TIMESTAMPTZ
+);

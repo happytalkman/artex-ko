@@ -154,7 +154,8 @@
   "nav": {
     "group": {
       "function": "Funciones",
-      "system": "Sistema"
+      "system": "Sistema",
+      "extension": "Extensiones"
     },
     "item": {
       "agents": "Agentes",
@@ -177,7 +178,10 @@
       "tasks": "Tareas",
       "tools": "Herramientas",
       "traffic": "Tráfico",
-      "workspace": "Espacio de trabajo"
+      "workspace": "Espacio de trabajo",
+      "remediation": "Panel de correcciones",
+      "ci-gate": "Puerta de CI",
+      "api-tokens": "Tokens de API"
     }
   },
   "notFound": {
@@ -3704,6 +3708,137 @@
       "sec": "{n} s",
       "min": "{n} min",
       "hour": "{n} h"
+    }
+  },
+  "extension": {
+    "shortcut": {
+      "remediation": "Agrupa los hallazgos por corrección y los ordena por urgencia",
+      "ci-gate": "Bloquea una compilación si los hallazgos superan el límite",
+      "api-tokens": "Emite tokens de solo lectura para automatización"
+    },
+    "severity": {
+      "critical": "Crítica",
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja"
+    },
+    "tier": {
+      "T1": "Actuar ya",
+      "T2": "Actuar pronto",
+      "T3": "Planificar",
+      "T4": "Seguimiento"
+    },
+    "state": {
+      "todo": "Pendiente",
+      "doing": "En curso",
+      "verify": "Por verificar",
+      "done": "Hecho"
+    },
+    "factor": {
+      "confidence": "Probabilidad de ser real",
+      "likelihood": "Explotabilidad",
+      "impact": "Impacto",
+      "reach": "Accesibilidad"
+    },
+    "board": {
+      "title": "Panel de correcciones",
+      "desc": "Agrupa los hallazgos que comparten corrección y los ordena según su veracidad, explotabilidad, impacto y accesibilidad.",
+      "task": "Tarea",
+      "allTasks": "Todas las tareas",
+      "showClosed": "Mostrar elementos cerrados",
+      "priority": "Prioridad",
+      "fix": "Corrección",
+      "severity": "Gravedad",
+      "open": "Abiertos/total",
+      "state": "Progreso",
+      "assignee": "Responsable",
+      "due": "Fecha límite",
+      "note": "Nota",
+      "target": "Objetivo",
+      "empty": "No hay hallazgos por corregir",
+      "stillOpen": "Hallazgos aún abiertos",
+      "whyRank": "Motivo de la posición",
+      "howToFix": "Cómo corregir",
+      "findings": "Hallazgos incluidos",
+      "isOpen": "Abierto",
+      "isClosed": "Cerrado",
+      "closeHint": "Cambiar el progreso no modifica los hallazgos. Vuelva a probarlos y ciérrelos en la página Hallazgos.",
+      "copy": "Copiar como incidencia",
+      "save": "Guardar",
+      "saved": "Guardado"
+    },
+    "guidance": {
+      "injection": "Pase la entrada mediante parámetros enlazados o listas de argumentos en lugar de concatenarla. Limite los privilegios de la cuenta que ejecuta.",
+      "xss": "Escape la salida según su contexto y use un saneador probado si necesita HTML. Añada una CSP como segunda capa.",
+      "csrf": "Verifique un token CSRF en cada petición que cambie el estado y defina SameSite en las cookies de sesión.",
+      "ssrf": "Envíe peticiones solo a hosts permitidos y bloquee direcciones internas y de metadatos tras resolver el nombre. Revise cada redirección.",
+      "path": "Localice los archivos por un identificador del servidor y no por una ruta del usuario. Normalice la ruta y compruebe que sigue en el directorio permitido.",
+      "upload": "Valide el tipo por su contenido, guarde los archivos fuera de la raíz web con nombres del servidor e impida su ejecución.",
+      "access": "Compruebe en el servidor, en cada petición, que el usuario puede acceder al recurso y deniegue por defecto. Quite privilegios y bits SUID innecesarios.",
+      "auth": "Cambie las contraseñas débiles o por defecto, limite los intentos y añada varios factores. Use sesiones y tokens breves y verifique las firmas.",
+      "disclosure": "Bloquee archivos y detalles de error innecesarios. Rote de inmediato cualquier clave o contraseña expuesta; borrarla no basta.",
+      "config": "Desactive funciones y valores por defecto sin uso y aplique las cabeceras de seguridad y TLS recomendadas. Extienda el cambio a otros servidores.",
+      "dependency": "Actualice a la versión corregida. Si aún no puede, aplique la mitigación del proveedor y reduzca la exposición.",
+      "other": "No hay una guía estándar para esta clase. Revise la evidencia y el informe, corrija la causa y vuelva a probar."
+    },
+    "gate": {
+      "title": "Puerta de CI",
+      "desc": "Decide si una compilación puede pasar según los resultados de una tarea. No inicia un análisis nuevo.",
+      "noTasks": "Primero cree una tarea",
+      "policy": "Criterio de bloqueo",
+      "task": "Tarea",
+      "failOn": "Gravedad mínima que bloquea",
+      "max": "Hallazgos permitidos",
+      "verifiedOnly": "Contar solo hallazgos confirmados o reproducidos",
+      "result": "Veredicto actual",
+      "verdict": {
+        "pass": "Aprobado",
+        "fail": "Bloqueado",
+        "incomplete": "Análisis sin terminar"
+      },
+      "verdictDesc": {
+        "pass": "Ningún hallazgo abierto supera el criterio.",
+        "fail": "Estos hallazgos superan el criterio, así que la compilación falla.",
+        "incomplete": "La tarea no ha terminado, así que no puede darse por segura. La compilación también falla en este estado."
+      },
+      "more": "y {count} más",
+      "connect": "Conectar un pipeline",
+      "stepToken": "Cree un token de CI y guárdelo como el secreto ARTEX_TOKEN.",
+      "openTokens": "Abrir tokens de API",
+      "stepRunner": "Una dirección 127.0.0.1 solo funciona con un runner autoalojado en este equipo. No use ese runner en un repositorio público donde terceros puedan abrir pull requests.",
+      "stepTask": "Un análisis nuevo tiene otro número de tarea; actualice también el valor task.",
+      "copy": "Copiar código"
+    },
+    "token": {
+      "title": "Tokens de API",
+      "desc": "Permite a los scripts leer resultados sin la contraseña de administrador. No puede cambiar ajustes ni ejecutar tareas.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. github-actions",
+      "scope": "Permiso",
+      "scopes": {
+        "ci": "Veredicto de CI y SARIF",
+        "report": "CI, informes y correcciones"
+      },
+      "expires": "Caducidad",
+      "days": "{count} días",
+      "create": "Crear token",
+      "status": "Estado",
+      "lastUsed": "Último uso",
+      "action": "Acción",
+      "states": {
+        "active": "Activo",
+        "expired": "Caducado",
+        "revoked": "Revocado"
+      },
+      "empty": "Aún no hay tokens",
+      "revoke": "Revocar",
+      "revoked": "Token revocado",
+      "revokeTitle": "¿Revocar {name}?",
+      "revokeDesc": "Los scripts que usan este token perderán el acceso de inmediato. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "createdTitle": "Token creado",
+      "createdDesc": "Solo se muestra una vez. Cópielo en un lugar seguro antes de cerrar.",
+      "copy": "Copiar token"
     }
   }
 }

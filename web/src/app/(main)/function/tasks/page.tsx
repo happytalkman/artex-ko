@@ -47,6 +47,7 @@ import { toast } from "sonner";
 
 import { AssetInterceptRulesEditor } from "@/components/asset-intercept-rules-editor";
 import { StatusBadge } from "@/components/status-badge";
+import { ExtensionShortcuts } from "@/components/extension-ui";
 import { TablePagination } from "@/components/table-pagination";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { TaskTemplateControls } from "@/components/task-template-controls";
@@ -1022,6 +1023,7 @@ export default function TasksPage() {
             />
           </CardContent>
         </Card>
+        <ExtensionShortcuts />
       </TabsContent>
       <TabsContent value="archived">
         <TaskArchivesPanel onChanged={load} />

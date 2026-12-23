@@ -8,7 +8,10 @@ import {
   ClipboardList,
   FolderOpen,
   FolderSync,
+  GitPullRequestArrow,
+  KeyRound,
   LayoutDashboard,
+  ListChecks,
   type LucideIcon,
   MessageSquare,
   Network,
@@ -76,6 +79,15 @@ export const sidebarItems: NavGroup[] = [
       { id: "assets", title: "资产", url: "/function/assets", icon: Network },
       { id: "sync", title: "资产同步", url: "/function/sync", icon: FolderSync },
       { id: "workspace", title: "工作空间", url: "/function/workspace", icon: FolderOpen },
+    ],
+  },
+  {
+    id: 3,
+    label: "扩展",
+    items: [
+      { id: "remediation", title: "修复看板", url: "/extension/remediation", icon: ListChecks },
+      { id: "ci-gate", title: "CI 门禁", url: "/extension/ci-gate", icon: GitPullRequestArrow },
+      { id: "api-tokens", title: "API 令牌", url: "/extension/api-tokens", icon: KeyRound },
     ],
   },
   {

@@ -939,6 +939,13 @@ func (s *Server) Handler() http.Handler {
 	// 작업 보고서 내보내기: format=md(기본)|html|pdf|sarif|sigma. /sarif 는 CI 용 바로가기.
 	mux.HandleFunc("GET /api/tasks/{id}/report", s.taskReport)
 	mux.HandleFunc("GET /api/tasks/{id}/sarif", s.taskSARIF)
+	// 확장: 조치 보드, CI 게이트, 자동화용 API 토큰.
+	mux.HandleFunc("GET /api/remediations", s.listRemediations)
+	mux.HandleFunc("PUT /api/remediations", s.saveRemediation)
+	mux.HandleFunc("GET /api/ci/gate", s.ciGate)
+	mux.HandleFunc("GET /api/api-tokens", s.listAPITokens)
+	mux.HandleFunc("POST /api/api-tokens", s.createAPIToken)
+	mux.HandleFunc("DELETE /api/api-tokens/{id}", s.revokeAPIToken)
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
 	// 漏洞 IM 推送。渠道是「多实例 + 各自过滤规则」的资源，因此独立成一组

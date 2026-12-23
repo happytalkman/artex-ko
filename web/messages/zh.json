@@ -154,7 +154,8 @@
   "nav": {
     "group": {
       "function": "功能",
-      "system": "系统"
+      "system": "系统",
+      "extension": "扩展"
     },
     "item": {
       "agents": "Agent",
@@ -177,7 +178,10 @@
       "tasks": "任务",
       "tools": "工具",
       "traffic": "流量",
-      "workspace": "工作空间"
+      "workspace": "工作空间",
+      "remediation": "修复看板",
+      "ci-gate": "CI 门禁",
+      "api-tokens": "API 令牌"
     }
   },
   "notFound": {
@@ -3704,6 +3708,137 @@
       "sec": "{n} 秒",
       "min": "{n} 分钟",
       "hour": "{n} 小时"
+    }
+  },
+  "extension": {
+    "shortcut": {
+      "remediation": "按修复项归并漏洞，并按紧急程度排序",
+      "ci-gate": "漏洞超过标准时阻止构建",
+      "api-tokens": "签发用于自动化的只读令牌"
+    },
+    "severity": {
+      "critical": "严重",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    },
+    "tier": {
+      "T1": "立即处理",
+      "T2": "尽快处理",
+      "T3": "计划处理",
+      "T4": "持续跟踪"
+    },
+    "state": {
+      "todo": "待处理",
+      "doing": "处理中",
+      "verify": "待验证",
+      "done": "已完成"
+    },
+    "factor": {
+      "confidence": "真实性",
+      "likelihood": "可利用性",
+      "impact": "影响",
+      "reach": "可达性"
+    },
+    "board": {
+      "title": "修复看板",
+      "desc": "将可用同一修复解决的漏洞归为一组，并按真实性、可利用性、影响和可达性排序。",
+      "task": "任务",
+      "allTasks": "全部任务",
+      "showClosed": "显示已关闭项",
+      "priority": "优先级",
+      "fix": "修复项",
+      "severity": "严重程度",
+      "open": "未解决/总数",
+      "state": "进度",
+      "assignee": "负责人",
+      "due": "截止日期",
+      "note": "备注",
+      "target": "目标",
+      "empty": "没有需要修复的漏洞",
+      "stillOpen": "漏洞仍未关闭",
+      "whyRank": "排序依据",
+      "howToFix": "修复方法",
+      "findings": "包含的漏洞",
+      "isOpen": "未解决",
+      "isClosed": "已关闭",
+      "closeHint": "更改进度不会改变漏洞状态。请复测后在“发现”页面关闭。",
+      "copy": "复制为 Issue",
+      "save": "保存",
+      "saved": "已保存"
+    },
+    "guidance": {
+      "injection": "使用参数绑定或参数数组传递输入，不要拼接到查询或命令中，并将执行账户权限降到最低。",
+      "xss": "按输出位置进行转义；确需 HTML 输入时使用成熟的净化库，并以 CSP 作为额外防护。",
+      "csrf": "对所有更改状态的请求校验 CSRF 令牌，并为会话 Cookie 设置 SameSite。",
+      "ssrf": "仅允许访问白名单主机，解析后若为内网或元数据地址则阻止，并对每次重定向重新检查。",
+      "path": "使用服务器端标识查找文件，不直接使用用户输入的路径；规范化后确认仍在允许目录内。",
+      "upload": "根据内容校验文件类型，以服务器生成的名称存放在 Web 根目录之外，并禁止执行。",
+      "access": "每次请求都在服务器端校验用户对资源的权限，默认拒绝，并移除不必要的权限和 SUID 位。",
+      "auth": "更换默认和弱密码，限制登录尝试并启用多因素认证；缩短会话和令牌有效期并校验签名。",
+      "disclosure": "阻止外部访问不必要的文件和错误详情。已泄露的密钥或密码必须立即更换，仅删除是不够的。",
+      "config": "关闭不用的功能和默认配置，应用推荐的安全响应头与 TLS 设置，并同步到其他服务器。",
+      "dependency": "升级到供应商已修复的版本；暂时无法升级时，应用供应商缓解措施并减少暴露面。",
+      "other": "该类型暂无通用建议。请查看漏洞证据和报告，修复根因后复测。"
+    },
+    "gate": {
+      "title": "CI 门禁",
+      "desc": "根据 ARTEX 任务结果判定构建是否通过，不会启动新的扫描。",
+      "noTasks": "请先创建任务",
+      "policy": "阻止标准",
+      "task": "任务",
+      "failOn": "触发阻止的最低严重程度",
+      "max": "允许数量",
+      "verifiedOnly": "仅统计已确认或已复现的漏洞",
+      "result": "当前判定",
+      "verdict": {
+        "pass": "通过",
+        "fail": "阻止",
+        "incomplete": "扫描未完成"
+      },
+      "verdictDesc": {
+        "pass": "没有超过标准的未解决漏洞。",
+        "fail": "以下漏洞超过标准，构建将失败。",
+        "incomplete": "任务尚未完成，无法判定为安全。此状态下构建同样会失败。"
+      },
+      "more": "另有 {count} 项",
+      "connect": "接入流水线",
+      "stepToken": "签发 CI 令牌，并保存为流水线密钥 ARTEX_TOKEN。",
+      "openTokens": "打开 API 令牌",
+      "stepRunner": "若地址为 127.0.0.1，仅可由安装在本机的自托管运行器访问。 若公开仓库允许外部人员提交 PR，请勿使用该运行器。",
+      "stepTask": "新扫描会产生新的任务编号，请同步更新 task 值。",
+      "copy": "复制代码"
+    },
+    "token": {
+      "title": "API 令牌",
+      "desc": "供脚本在不使用管理员密码的情况下读取结果，不能更改设置或运行任务。",
+      "name": "名称",
+      "namePlaceholder": "例如：github-actions",
+      "scope": "权限",
+      "scopes": {
+        "ci": "CI 判定与 SARIF",
+        "report": "CI + 报告与修复列表"
+      },
+      "expires": "到期",
+      "days": "{count} 天",
+      "create": "签发令牌",
+      "status": "状态",
+      "lastUsed": "上次使用",
+      "action": "操作",
+      "states": {
+        "active": "有效",
+        "expired": "已过期",
+        "revoked": "已吊销"
+      },
+      "empty": "暂无令牌",
+      "revoke": "吊销",
+      "revoked": "令牌已吊销",
+      "revokeTitle": "吊销令牌 {name}？",
+      "revokeDesc": "使用此令牌的脚本将立即失去访问权限，且无法撤销。",
+      "cancel": "取消",
+      "createdTitle": "令牌已签发",
+      "createdDesc": "仅显示一次。关闭前请复制并妥善保存。",
+      "copy": "复制令牌"
     }
   }
 }
