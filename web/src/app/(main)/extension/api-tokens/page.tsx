@@ -29,7 +29,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { type ApiToken, extensionApi } from "@/lib/extension-api";
 
 const DAYS = [7, 30, 90, 365];
-const SCOPES = ["ci", "report"];
+const SCOPES = ["ci", "report", "mcp", "metrics"];
 
 const fmt = (v: string | null) => (v ? new Date(v).toLocaleString() : "-");
 
@@ -47,6 +47,7 @@ export default function ApiTokensPage() {
   const [days, setDays] = React.useState("30");
   const [busy, setBusy] = React.useState(false);
   const [secret, setSecret] = React.useState("");
+  const [origin, setOrigin] = React.useState("http://127.0.0.1:8787");
 
   const load = React.useCallback(async () => {
     try {
@@ -57,6 +58,7 @@ export default function ApiTokensPage() {
     }
   }, []);
   React.useEffect(() => void load(), [load]);
+  React.useEffect(() => setOrigin(window.location.origin), []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -82,6 +84,24 @@ export default function ApiTokensPage() {
     }
     await load();
   }
+
+  const snippets = [
+    {
+      id: "mcp",
+      code: `claude mcp add --transport http artex ${origin}/api/mcp-server --header "Authorization: Bearer artex_pat_..."`,
+    },
+    {
+      id: "metrics",
+      code: `scrape_configs:
+  - job_name: artex
+    scheme: ${origin.startsWith("https") ? "https" : "http"}
+    metrics_path: /api/metrics
+    authorization:
+      credentials: artex_pat_...
+    static_configs:
+      - targets: ["${origin.replace(/^https?:\/\//, "")}"]`,
+    },
+  ] as const;
 
   return (
     <div className="flex flex-col gap-4">
@@ -202,6 +222,21 @@ export default function ApiTokensPage() {
             )}
           </TableBody>
         </Table>
+      </Card>
+
+      <Card className="gap-4 p-4">
+        {snippets.map((s) => (
+          <div key={s.id} className="grid gap-2">
+            <h2 className="font-medium text-sm">{t(`connect.${s.id}.title`)}</h2>
+            <p className="text-muted-foreground text-xs">{t(`connect.${s.id}.desc`)}</p>
+            <div className="flex items-start gap-2">
+              <pre className="min-w-0 flex-1 overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs">
+                {s.code}
+              </pre>
+              <CopyButton text={s.code} label={t("connect.copy")} />
+            </div>
+          </div>
+        ))}
       </Card>
 
       <Dialog open={secret !== ""} onOpenChange={(open) => !open && setSecret("")}>

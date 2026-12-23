@@ -34,6 +34,8 @@ var (
 		"사용자가 작업 제어 인터페이스(POST /api/tasks/{id}/control, action=pause)로 작업을 일시정지했습니다. 이번 Planner/Worker 실행은 능동적으로 취소되며, 실행 중이던 의도는 frontier(open)로 되돌아가 작업 재개 후 다시 领取되어 처음부터 실행됩니다")
 	AbortPausedByOrchestrator = cause("paused_by_orchestrator", "편성 Agent 가 작업을 일시정지함",
 		"편성 Agent 가 pause_task 도구를 호출해 이 작업을 일시정지했습니다. 이번 Planner/Worker 실행은 능동적으로 취소되며, 실행 중이던 의도는 frontier(open)로 되돌아가 재개 후 다시 실행됩니다")
+	AbortBudgetExceeded = cause("budget_exceeded", "작업이 LLM 사용 한도에 도달함",
+		"작업의 누적 LLM 사용량이 정해 둔 한도(비용 또는 토큰)에 도달해 스케줄러가 작업을 일시정지했습니다. 한도를 올리거나 없앤 뒤 재개할 수 있으며, 실행 중이던 의도는 frontier(open)로 되돌아갑니다")
 	AbortTaskDeleted = cause("task_deleted", "작업이 삭제됨",
 		"작업이 삭제되는 중이며(DELETE /api/tasks/{id}), 삭제 배리어가 이 작업에서 실행 중이던 Planner·Worker·메인 Agent 를 취소했습니다. 이번 실행 결과는 더 이상 사용되지 않습니다")
 	AbortPausedOnReload = cause("paused_on_reload", "백엔드가 작업의 일시정지 상태를 복원함",

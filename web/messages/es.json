@@ -364,6 +364,7 @@
       "workspace": "Espacio de trabajo",
       "remediation": "Panel de correcciones",
       "ci-gate": "Puerta de CI",
+      "llm-cost": "Coste de LLM",
       "api-tokens": "Tokens de API",
       "scan-import": "Importar resultados",
       "cve-intel": "Datos de CVE",
@@ -3996,6 +3997,7 @@
     "shortcut": {
       "remediation": "Agrupa los hallazgos por corrección y los ordena por urgencia",
       "ci-gate": "Bloquea una compilación si los hallazgos superan el límite",
+      "llm-cost": "Muestra el coste de LLM por tarea y fija los precios",
       "api-tokens": "Emite tokens de solo lectura para automatización",
       "scan-import": "Convierte los resultados de otros escáneres en hallazgos",
       "cve-intel": "Vea qué CVE se están explotando",
@@ -4105,13 +4107,15 @@
     },
     "token": {
       "title": "Tokens de API",
-      "desc": "Permite a los scripts leer resultados sin la contraseña de administrador. No puede cambiar ajustes ni ejecutar tareas.",
+      "desc": "Permite que scripts y otros programas lean resultados sin la contraseña de administrador. No pueden cambiar ajustes ni ejecutar tareas.",
       "name": "Nombre",
       "namePlaceholder": "p. ej. github-actions",
       "scope": "Permiso",
       "scopes": {
         "ci": "Veredicto de CI y SARIF",
-        "report": "CI, informes y correcciones"
+        "report": "CI, informes y correcciones",
+        "mcp": "IA externa (MCP)",
+        "metrics": "Métricas"
       },
       "expires": "Caducidad",
       "days": "{count} días",
@@ -4132,7 +4136,18 @@
       "cancel": "Cancelar",
       "createdTitle": "Token creado",
       "createdDesc": "Solo se muestra una vez. Cópielo en un lugar seguro antes de cerrar.",
-      "copy": "Copiar token"
+      "copy": "Copiar token",
+      "connect": {
+        "copy": "Copiar",
+        "mcp": {
+          "title": "Leer los resultados de ARTEX desde otra IA",
+          "desc": "Emita un token «IA externa» y póngalo en el comando. Solo puede leer tareas, hallazgos e informes. Lo que lee se envía a ese servicio de IA."
+        },
+        "metrics": {
+          "title": "Vigilar ARTEX con Prometheus",
+          "desc": "Use un token «Métricas». Solo se publican recuentos de tareas, hallazgos y tokens, nunca objetivos ni el texto de los hallazgos."
+        }
+      }
     },
     "import": {
       "title": "Importar resultados",
@@ -4326,6 +4341,64 @@
         "CLNT": "Lado del cliente",
         "APIT": "API"
       }
+    },
+    "cost": {
+      "title": "Coste de LLM",
+      "desc": "Indique los precios de los modelos para calcular el coste de los tokens usados. El límite de cada tarea se fija en su pestaña Resumen.",
+      "total": "Coste total",
+      "tokens": "Tokens totales",
+      "over": "Límite alcanzado",
+      "prices": "Precios (USD por millón de tokens)",
+      "pricesDesc": "Tómelos de la lista de precios de su proveedor. Si deja vacía la caché, se aplica el precio de entrada.",
+      "model": "Modelo",
+      "input": "Entrada",
+      "output": "Salida",
+      "cache_read": "Lectura de caché",
+      "cache_write": "Escritura de caché",
+      "save": "Guardar precios",
+      "saved": "Guardado",
+      "noModels": "Aún no hay uso de LLM registrado",
+      "task": "Tarea",
+      "tokensCol": "Tokens",
+      "cost": "Coste",
+      "budget": "Límite",
+      "none": "Ninguno",
+      "other": "Fuera de tareas (chats, tareas eliminadas)",
+      "unpriced": "Sin precio: {models}",
+      "tokensN": "{count} tokens",
+      "empty": "No hay uso registrado",
+      "note": "No incluye las tareas archivadas. Consulte la factura del proveedor para el importe real."
+    },
+    "budget": {
+      "label": "Límite de uso",
+      "desc": "La tarea se pausa cuando su uso total alcanza un límite. Las llamadas en curso pueden superarlo ligeramente. 0 o vacío significa sin límite.",
+      "cost": "{cost} hasta ahora",
+      "unpriced": "Algunos modelos no tienen precio y faltan en el coste: {models}. El límite de coste puede no funcionar como se espera.",
+      "setPrices": "Indicar precios",
+      "exceeded": "Se alcanzó el límite. Súbalo para reanudar la tarea.",
+      "usd": "Límite de coste (USD)",
+      "tokens": "Límite de tokens",
+      "save": "Guardar límite",
+      "saved": "Guardado"
+    },
+    "account": {
+      "title": "Cuentas de prueba",
+      "hint": "Para objetivos que requieren iniciar sesión",
+      "warn": "Durante la prueba, la contraseña y los códigos de un solo uso se envían al proveedor de LLM y quedan en el registro de la tarea. Registre solo cuentas de prueba, nunca las de un usuario real. La clave OTP no se entrega a la IA.",
+      "empty": "Aún no hay cuentas. Con dos o más cuentas de distinto rol también se puede comparar el control de acceso.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. usuario normal",
+      "username": "Usuario",
+      "password": "Contraseña",
+      "totp": "Clave OTP (opcional)",
+      "totpPlaceholder": "Clave Base32 o dirección otpauth://",
+      "loginUrl": "Dirección de acceso (opcional)",
+      "note": "Nota (opcional)",
+      "add": "Añadir cuenta",
+      "added": "Cuenta añadida",
+      "delete": "Eliminar la cuenta {name}",
+      "hasPassword": "Con contraseña",
+      "hasTotp": "Con OTP"
     }
   }
 }

@@ -650,6 +650,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		t.recordFindingVerification(),
 		// interactive_shell：持久 tmux 会话，驱动 msfconsole/sliver/evil-winrm 等交互式工具。
 		t.interactiveShell(),
+		// 测试账号：仅 worker 能取密码与一次性验证码；planner/main 只看得到账号清单。
+		t.listTestAccounts(), t.getTestAccount(),
 		// asset management (handlers guard nil store internally)。
 		// add_company_scope 不给 worker：定义企业资产范围属规划/主控/Auto 的职责，worker 只执行探索。
 		t.insertAssets(), t.listAssets(),
@@ -667,7 +669,7 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 // MainAgentTools returns the human-interface tool set.
 func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 	return []actool.CoreTool{
-		t.graphOverview(), t.listFindings(), t.listFacts(), t.nodeDetail(),
+		t.graphOverview(), t.listFindings(), t.listFacts(), t.nodeDetail(), t.listTestAccounts(),
 		t.expandDigest(), // cold-digest §6.1
 		t.getWorkerOutput(), t.getWorkerTrace(), t.searchAllWorkerTraces(), t.addHint(), t.addIntent(),
 		// steer_work：人可对某条正在运行的意图(work)实时注入纠偏指令（不打断、不丢进展）。

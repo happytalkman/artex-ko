@@ -8,6 +8,13 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 
 ## [Unreleased] · Korean edition changes
 
+### Cost limits, signed-in testing and integrations
+
+- **Added LLM cost and a usage limit per task.** Enter model prices to see what each task costs. A task pauses by itself when its total cost or tokens reach the limit, and can only be resumed after the limit is raised. Calls already under way can push it slightly over. Modelled on the budget limit in Strix.
+- **Added test accounts with OTP sign-in.** Register test accounts on a task and the agents can test targets behind a sign-in. The AI never receives the OTP secret, only the one-time code of the moment. Passwords and codes are sent to the LLM provider and stay in the task's activity log, so register dedicated test accounts only. Modelled on Shannon.
+- **ARTEX can act as a read-only MCP server.** With an `mcp` token, another AI connects to `/api/mcp-server` and reads tasks, findings, reports and fixes. No tool starts or changes anything. Modelled on HexStrike AI.
+- **Added Prometheus metrics.** Read `/api/metrics` with a `metrics` token. It exposes counts only, never targets or finding text.
+
 ### Voice input
 
 - **Added voice input to the chat.** Press the microphone button and speak; the text lands in the message box. It is never sent automatically, so host names and addresses can be checked first. Korean, English, Chinese and Spanish are recognised, following the display language.

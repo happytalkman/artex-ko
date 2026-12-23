@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -21,8 +22,13 @@ const (
 	maxAPITokenDays = 365
 	maxAPITokenName = 80
 
-	scopeCI     = "ci"     // gate verdict and SARIF
-	scopeReport = "report" // ci, plus task reports and the remediation list
+	scopeCI      = "ci"      // gate verdict and SARIF
+	scopeReport  = "report"  // ci, plus task reports and the remediation list
+	scopeMetrics = "metrics" // Prometheus metrics only
+	scopeMCP     = "mcp"     // the read-only MCP server only
+
+	metricsPath   = "/api/metrics"
+	mcpServerPath = "/api/mcp-server"
 )
 
 const (
@@ -42,6 +48,9 @@ var (
 // apiTokenAllows is an allowlist: a route added later is closed to API tokens
 // until it is named here.
 func apiTokenAllows(scope, method, path string) bool {
+	if scope == scopeMCP { // JSON-RPC needs POST; every tool behind it only reads
+		return path == mcpServerPath
+	}
 	if method != http.MethodGet {
 		return false
 	}
@@ -50,6 +59,8 @@ func apiTokenAllows(scope, method, path string) bool {
 		return ciPaths.MatchString(path)
 	case scopeReport:
 		return ciPaths.MatchString(path) || reportPaths.MatchString(path)
+	case scopeMetrics:
+		return path == metricsPath
 	}
 	return false
 }
@@ -119,7 +130,7 @@ func (s *Server) createAPIToken(w http.ResponseWriter, r *http.Request) {
 	case req.Name == "" || utf8.RuneCountInString(req.Name) > maxAPITokenName:
 		writeErr(w, http.StatusBadRequest, errAPITokenName)
 		return
-	case req.Scope != scopeCI && req.Scope != scopeReport:
+	case !slices.Contains([]string{scopeCI, scopeReport, scopeMetrics, scopeMCP}, req.Scope):
 		writeErr(w, http.StatusBadRequest, errAPITokenScope)
 		return
 	case req.Days < 1 || req.Days > maxAPITokenDays:

@@ -854,6 +854,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-exclude", s.updateTaskScopeExclude)
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-window", s.updateTaskScopeWindow)
 	mux.HandleFunc("POST /api/tasks/{id}/scope-check", s.checkTaskScope)
+	mux.HandleFunc("GET /api/tasks/{id}/cost", s.taskCost)
+	mux.HandleFunc("PUT /api/tasks/{id}/budget", s.putTaskBudget)
+	mux.HandleFunc("GET /api/tasks/{id}/test-accounts", s.listTestAccounts)
+	mux.HandleFunc("POST /api/tasks/{id}/test-accounts", s.addTestAccount)
+	mux.HandleFunc("DELETE /api/tasks/{id}/test-accounts/{aid}", s.deleteTestAccount)
+	mux.HandleFunc("GET /api/llm/cost", s.llmCost)
+	mux.HandleFunc("PUT /api/llm/prices", s.putLLMPrices)
+	mux.HandleFunc("GET /api/metrics", s.metrics)
+	mux.HandleFunc("/api/mcp-server", s.mcpServer) // ARTEX 를 외부 AI 클라이언트가 읽는 MCP 서버
 	mux.HandleFunc("GET /api/scope-default", s.getScopeDefault)
 	mux.HandleFunc("PUT /api/scope-default", s.putScopeDefault)
 	mux.HandleFunc("GET /api/tasks/{id}/goals", s.listGoals)                       // 目标管理:列出本任务全部目标

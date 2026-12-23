@@ -45,6 +45,8 @@ import type {
 } from "@/lib/types";
 
 import { ScopeChecker, ScopeWindowEditor } from "../_components/scope-tools";
+import { TaskBudgetEditor } from "../_components/task-budget";
+import { TestAccounts } from "../_components/test-accounts";
 
 // token 수를 간결하게 표기한다(12345 → 12.3k, 2000000 → 2M).
 function fmtTokens(n: number): string {
@@ -836,8 +838,10 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           ) : (
             <p className="text-muted-foreground text-sm">{t("tokens.empty")}</p>
           )}
+          <TaskBudgetEditor key={taskId} taskId={taskId} />
         </CardContent>
       </Card>
+      <TestAccounts key={taskId} taskId={taskId} />
       {/* 테스트 범위: 커버리지 분모 + 허가 경계. 직접 추가·삭제할 수 있다. */}
       <Card>
         <CardHeader>

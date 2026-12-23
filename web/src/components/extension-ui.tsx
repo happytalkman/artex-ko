@@ -8,6 +8,7 @@ import {
   Bug,
   CalendarClock,
   ClipboardCheck,
+  Coins,
   FileUp,
   GitCompareArrows,
   GitPullRequestArrow,
@@ -113,6 +114,7 @@ const SHORTCUTS = [
   { id: "kev-watch", icon: Radar },
   { id: "asset-changes", icon: Replace },
   { id: "wstg", icon: ClipboardCheck },
+  { id: "llm-cost", icon: Coins },
   { id: "api-tokens", icon: KeyRound },
 ];
 
