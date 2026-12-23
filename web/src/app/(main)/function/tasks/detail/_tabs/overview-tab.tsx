@@ -114,6 +114,11 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   // 인가 범위 강제 스위치. asset store 가 없으면 API 가 503 을 내려 null 로 남는다.
   const [scopeEnforce, setScopeEnforce] = React.useState<TaskScopeEnforceState | null>(null);
   const [scopeEnforceBusy, setScopeEnforceBusy] = React.useState(false);
+  // 제외 대상: 범위 강제 중에는 허용 범위 안이라도 항상 차단한다.
+  const [scopeExclude, setScopeExclude] = React.useState<string[]>([]);
+  const [excludeInput, setExcludeInput] = React.useState("");
+  const [excludeBusy, setExcludeBusy] = React.useState(false);
+  const [excludeErr, setExcludeErr] = React.useState("");
   // 모델별 token 사용량(상시 켜진 llm_usage 계량 원장에서 가져와 호출마다 정확하다).
   const [modelTokens, setModelTokens] = React.useState<ModelTokenStat[]>([]);
   // 목표 관리: 목표 목록 + 추가 폼 + 인라인 편집 상태.
@@ -148,6 +153,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
     try {
       const resp = await api.taskScope(taskId);
       setScope(resp.scope);
+      setScopeExclude(resp.exclude ?? []);
       setScopeEnforce(resp.enforce ?? null);
     } catch {
       // 무시: asset store 가 없으면 API 가 503 을 내며, 범위 카드는 자연히 비어 있다
@@ -315,6 +321,25 @@ export function OverviewTab({ taskId }: { taskId: string }) {
     } finally {
       setScopeEnforceBusy(false);
     }
+  };
+
+  // 제외 목록은 통째로 저장한다. 서버가 정규화한 목록을 돌려주므로 그대로 반영한다.
+  const saveExclude = async (next: string[]) => {
+    setExcludeBusy(true);
+    setExcludeErr("");
+    try {
+      setScopeExclude((await api.setTaskScopeExclude(taskId, next)).exclude);
+      setExcludeInput("");
+    } catch (e) {
+      setExcludeErr(e instanceof Error ? e.message : t("addFailed"));
+    } finally {
+      setExcludeBusy(false);
+    }
+  };
+
+  const addExclude = () => {
+    const value = excludeInput.trim();
+    if (value && !excludeBusy) void saveExclude([...scopeExclude, value]);
   };
 
   const markRerun = (key: string, on: boolean) =>
@@ -911,6 +936,53 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           ) : (
             <p className="text-muted-foreground text-sm">{t("scope.empty")}</p>
           )}
+          {/* 제외 대상 */}
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <div>
+              <div className="text-sm font-medium">{t("scope.exclude.label")}</div>
+              <p className="text-muted-foreground text-xs">{t("scope.exclude.desc")}</p>
+              {scopeExclude.length > 0 && scopeEnforce && !scopeEnforce.enabled && (
+                <p className="mt-1 text-xs text-amber-600">{t("scope.exclude.inactive")}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                className="h-7 w-56 text-sm"
+                aria-label={t("scope.exclude.label")}
+                placeholder={t("scope.exclude.placeholder")}
+                value={excludeInput}
+                onChange={(e) => setExcludeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") addExclude();
+                }}
+                disabled={excludeBusy}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={excludeBusy || !excludeInput.trim()}
+                onClick={() => addExclude()}
+              >
+                <PlusIcon className="size-3.5" /> {t("add")}
+              </Button>
+              {excludeErr && <span className="text-xs text-red-500">{excludeErr}</span>}
+            </div>
+            {scopeExclude.map((target) => (
+              <div key={target} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
+                <span className="min-w-0 flex-1 truncate font-mono text-xs">{target}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 shrink-0 px-1.5"
+                  aria-label={t("scope.exclude.remove", { target })}
+                  disabled={excludeBusy}
+                  onClick={() => void saveExclude(scopeExclude.filter((x) => x !== target))}
+                >
+                  <Trash2Icon className="size-3.5 text-red-500" />
+                </Button>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
       {/* Heartbeat */}

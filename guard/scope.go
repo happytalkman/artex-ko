@@ -34,6 +34,8 @@ const (
 
 	// %s = 범위 밖 대상 목록
 	scopeDenyAuditFmt = "[범위] 인가 범위 밖 대상 차단: %s (작업 테스트 범위에 등록되지 않은 대상)"
+	// %s = 제외 목록에 걸린 대상 목록
+	scopeExcludedAuditFmt = "[범위] 제외 대상 차단: %s (작업의 제외 목록에 있는 대상)"
 	// %s = 범위 밖 대상 목록, %s = 범위 안 대상 목록
 	scopeAskAuditFmt      = "[범위] 인가 범위 밖 대상 포함: %s (범위 안 대상 %s 와(과) 함께 사용되어 확인이 필요합니다)"
 	scopeApprovedAudit    = "[범위] 인가 범위 밖 대상이 포함된 호출을 사용자가 허용했습니다"
@@ -48,7 +50,9 @@ const (
 const (
 	// %s = 범위 밖 대상 목록
 	scopeDenyAgentFmt = "目标 %s 不在本任务的授权测试范围内（平台授权管控，非目标防御）。请勿改写地址或重试访问该目标；如确有必要，请在结果中注明该目标超出授权范围，并继续范围内的其他目标"
-	scopeUnavailable  = "无法确认本任务的授权测试范围，平台已阻止此次访问（非目标防御）"
+	// %s = 제외 목록에 걸린 대상 목록
+	scopeExcludedAgentFmt = "目标 %s 已被明确排除在本任务的授权测试范围之外（平台授权管控，非目标防御）。请勿改写地址或重试访问该目标；如需测试包含该目标的网段，请拆分网段避开它，并继续范围内的其他目标"
+	scopeUnavailable      = "无法确认本任务的授权测试范围，平台已阻止此次访问（非目标防御）"
 )
 
 // applyScope enforces the authorization scope of the task in ctx on one tool
@@ -57,6 +61,8 @@ const (
 //
 // How destinations are judged when the task enforces its scope:
 //
+//   - any of them on the task's exclusion list: blocked, whatever else the call
+//     names. The operator already decided about that target;
 //   - all of them authorized (or local / utility): allowed, and the intercept
 //     rules carry on from here;
 //   - some outside the scope and none inside: blocked. The call has no
@@ -90,14 +96,22 @@ func (g *Guard) applyScope(ctx context.Context, ev hook.Event, cmd string) hook.
 		return hook.Result{}
 	}
 
-	var inScope, outScope []string
+	var inScope, outScope, excluded []string
 	for _, d := range dests {
 		switch policy.Classify(d) {
 		case roe.Allowed:
 			inScope = append(inScope, d)
 		case roe.Denied:
 			outScope = append(outScope, d)
+		case roe.Excluded:
+			excluded = append(excluded, d)
 		}
+	}
+	if len(excluded) > 0 {
+		names := strings.Join(excluded, ", ")
+		reason := fmt.Sprintf(scopeExcludedAuditFmt, names)
+		g.logScope(ctx, ev, reason)
+		return g.blockReason(ev.ToolName, systemBlockMessage(fmt.Sprintf(scopeExcludedAgentFmt, names)), reason, cmd)
 	}
 	if len(outScope) == 0 {
 		return hook.Result{}

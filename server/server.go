@@ -849,6 +849,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/tasks/{id}/scope", s.taskScopeAdd)
 	mux.HandleFunc("DELETE /api/tasks/{id}/scope/{sid}", s.taskScopeDelete)
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-enforce", s.updateTaskScopeEnforce)
+	mux.HandleFunc("PUT /api/tasks/{id}/scope-exclude", s.updateTaskScopeExclude)
+	mux.HandleFunc("GET /api/scope-default", s.getScopeDefault)
+	mux.HandleFunc("PUT /api/scope-default", s.putScopeDefault)
 	mux.HandleFunc("GET /api/tasks/{id}/goals", s.listGoals)                       // 目标管理:列出本任务全部目标
 	mux.HandleFunc("POST /api/tasks/{id}/goals", s.addGoal)                        // 目标管理:人工新增目标(复活任务)
 	mux.HandleFunc("PATCH /api/tasks/{id}/goals/{gid}", s.editGoal)                // 目标管理:修改目标(复活任务)
@@ -1643,7 +1646,7 @@ type createTaskReq struct {
 	PlanHeartbeatSeconds int      `json:"plan_heartbeat_seconds"`      // planner 心跳触发间隔(秒);0/省略=默认600(10min);下限=默认=600,低于自动抬到600
 	SeedFirstIntent      *bool    `json:"seed_first_intent,omitempty"` // 创建时直接下发一条种子意图(内容=描述+目标),让 worker 免等首轮 planner 直接开跑;省略/null=默认关闭,走标准先规划再执行。显式传 true 才开(CTF 常一 work 解决时可省掉开跑前的 planner 轮)。
 	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`  // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
-	ScopeEnforce         *bool    `json:"scope_enforce,omitempty"`     // 인가 범위 강제;省略/null=기본 꺼짐(false)。true=워커 도구 호출이 task_scope 의 운영자 등록 대상만 접근한다.
+	ScopeEnforce         *bool    `json:"scope_enforce,omitempty"`     // 인가 범위 강제;省略/null=새 작업 기본 범위(scope_default)를 따름, 없으면 꺼짐。true=워커 도구 호출이 task_scope 의 운영자 등록 대상만 접근한다.
 	// InterceptRules 任务级资产拦截/允许规则(创建时录入,存 task_intercept_rules,不进全局表)。
 	InterceptRules []taskInterceptRuleReq `json:"intercept_rules,omitempty"`
 }
@@ -2035,8 +2038,14 @@ func (s *Server) taskScopeList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	exclude, err := as.TaskScopeExclude(taskID)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
 	writeJSON(w, 200, map[string]any{
 		"scope":   rows,
+		"exclude": exclude,
 		"enforce": scopeEnforceState{Enabled: policy.Enforce, Basis: policy.Basis},
 	})
 }

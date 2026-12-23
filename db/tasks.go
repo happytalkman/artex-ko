@@ -173,8 +173,8 @@ type TaskCreateOptions struct {
 	// 路径(编排 spawn、老 API)沿用原行为。仅 web 创建任务时可显式传 false 关闭。
 	CoverageEnabled *bool
 	// ScopeEnforce enables the task's authorization boundary from creation;
-	// nil keeps the default (off). It can be switched on later through
-	// UpdateTask.
+	// nil follows the default scope of new tasks (ScopeDefault; off when none
+	// is enabled). It can be switched on later through UpdateTask.
 	ScopeEnforce *bool
 	// InterceptRules 是任务级资产拦截规则,创建时随任务在同一事务内写入 task_intercept_rules。
 	InterceptRules []TaskInterceptRuleInput
@@ -220,7 +220,14 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 	}
 	opts.PlanHeartbeatSeconds = normalizeHeartbeat(opts.PlanHeartbeatSeconds)
 	coverageEnabled := opts.CoverageEnabled == nil || *opts.CoverageEnabled
-	scopeEnforce := opts.ScopeEnforce != nil && *opts.ScopeEnforce
+	scopeDefault, err := scopeDefaultTx(tx)
+	if err != nil {
+		return nil, err
+	}
+	scopeEnforce := scopeDefault.Enabled
+	if opts.ScopeEnforce != nil {
+		scopeEnforce = *opts.ScopeEnforce
+	}
 	var categoryName string
 	if opts.CategoryID != nil {
 		if *opts.CategoryID <= 0 {
@@ -260,6 +267,11 @@ RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, descripti
 	}
 	if err := insertTaskCompanies(tx, t.ID, opts.CompanyIDs); err != nil {
 		return nil, err
+	}
+	if scopeDefault.Enabled {
+		if err := applyScopeDefault(tx, t.ID, scopeDefault); err != nil {
+			return nil, err
+		}
 	}
 	if err := insertTaskLLMProfiles(tx, t.ID, opts.LLMProfileIDs); err != nil {
 		return nil, err

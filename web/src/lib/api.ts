@@ -70,6 +70,7 @@ import type {
   NotificationMeta,
   PromptVar,
   PromptVersion,
+  ScopeDefault,
   SessionTokenUsage,
   Settings,
   Severity,
@@ -440,10 +441,17 @@ export const api = {
     post<{ ok: boolean; enabled: boolean }>(`/tasks/${id}/intercept-rules/${ruleId}/toggle`, { enabled }),
 
   // 本任务测试范围列表（含继承自来源任务的范围）와 범위 강제 상태.
-  taskScope: (id: string) => get<{ scope: TaskScopeRow[]; enforce?: TaskScopeEnforceState }>(`/tasks/${id}/scope`),
+  taskScope: (id: string) =>
+    get<{ scope: TaskScopeRow[]; exclude?: string[]; enforce?: TaskScopeEnforceState }>(`/tasks/${id}/scope`),
   // 작업의 인가 범위 강제 스위치. 다음 도구 호출부터 바로 적용된다.
   setTaskScopeEnforce: (id: string, enabled: boolean) =>
     put<TaskScopeEnforceState>(`/tasks/${id}/scope-enforce`, { enabled }),
+  // 작업의 제외 대상 목록을 통째로 바꾼다. 범위 강제가 켜져 있는 동안 항상 차단된다.
+  setTaskScopeExclude: (id: string, exclude: string[]) =>
+    put<{ exclude: string[] }>(`/tasks/${id}/scope-exclude`, { exclude }),
+  // 새 작업에 적용할 기본 범위.
+  scopeDefault: () => get<ScopeDefault>("/scope-default"),
+  setScopeDefault: (body: ScopeDefault) => put<ScopeDefault>("/scope-default", body),
   // 手动新增一条测试范围（kind=company/root_domain/subdomain/ip/cidr）。
   addTaskScope: (id: string, kind: string, value: string, reason?: string) =>
     post<TaskScopeRow>(`/tasks/${id}/scope`, { kind, value, reason }),

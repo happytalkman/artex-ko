@@ -270,7 +270,8 @@ WHERE ts.task_id=$1 ORDER BY ts.id`, taskID)
 // When the operator registered nothing, the plan agent's and the workers' own
 // registrations (source='agent' / 'auto') stand in, and Basis reports that. A
 // company row contributes the company's asset scope (company_scope). ICP and
-// keyword rows name no host and contribute nothing.
+// keyword rows name no host and contribute nothing. The task's excluded targets
+// (tasks.scope_exclude) apply on either basis.
 //
 // taskID <= 0 returns a policy that enforces nothing. A missing task returns
 // the sql.ErrNoRows error, which callers treat as "could not authorize".
@@ -299,7 +300,14 @@ func (s *AssetStore) TaskScopePolicy(taskID int64) (roe.Policy, error) {
 	if len(operator) == 0 {
 		operator, basis = rows, "agent"
 	}
+	excluded, err := s.TaskScopeExclude(taskID)
+	if err != nil {
+		return roe.Policy{}, err
+	}
 	policy := roe.Policy{Enforce: true, Basis: basis}
+	for _, pattern := range excluded {
+		policy.Exclude = append(policy.Exclude, excludeEntry(pattern))
+	}
 	for _, r := range operator {
 		switch r.Kind {
 		case "root_domain":

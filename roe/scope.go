@@ -41,6 +41,9 @@ type Policy struct {
 	// registered nothing.
 	Basis   string  `json:"basis,omitempty"`
 	Entries []Entry `json:"entries,omitempty"`
+	// Exclude names targets the operator put off limits. It overrides Entries
+	// and the utility hosts.
+	Exclude []Entry `json:"exclude,omitempty"`
 }
 
 // Class is a policy's verdict on one destination.
@@ -54,6 +57,8 @@ const (
 	// Ignored means the destination is the agent's own machine or a utility
 	// host: reachable regardless of scope, and never counted as a target.
 	Ignored
+	// Excluded means the operator put the destination off limits.
+	Excluded
 )
 
 // Classify judges one destination: a host name, an IP literal, or a CIDR.
@@ -62,8 +67,14 @@ func (p Policy) Classify(dest string) Class {
 	if dest == "" {
 		return Denied
 	}
+	if p.excludes(dest) {
+		return Excluded
+	}
 	if isLocal(dest) || isUtility(dest) {
 		return Ignored
+	}
+	if isMetadata(dest) && !p.names(dest) {
+		return Denied
 	}
 	if strings.Contains(dest, "/") {
 		if p.coversCIDR(dest) {
@@ -83,6 +94,81 @@ func (p Policy) Classify(dest string) Class {
 		}
 	}
 	return Denied
+}
+
+// excludes reports whether an excluded entry covers dest. A CIDR destination is
+// excluded as soon as it overlaps an excluded address: scanning it would reach
+// that address.
+func (p Policy) excludes(dest string) bool {
+	ip := net.ParseIP(dest)
+	_, destNet, _ := net.ParseCIDR(dest)
+	for _, e := range p.Exclude {
+		if e.RootDomain != "" && underRoot(dest, normalize(e.RootDomain)) || e.Host != "" && normalize(e.Host) == dest {
+			return true
+		}
+		if e.Net == "" {
+			continue
+		}
+		_, excluded, err := net.ParseCIDR(e.Net)
+		if err != nil {
+			continue
+		}
+		if ip != nil && excluded.Contains(ip) {
+			return true
+		}
+		if destNet != nil && (excluded.Contains(destNet.IP) || destNet.Contains(excluded.IP)) {
+			return true
+		}
+	}
+	return false
+}
+
+// Cloud metadata endpoints hand out the credentials of the machine that asks,
+// which is the agent's own. A broad authorized range or domain that happens to
+// contain one does not authorize it; the entry has to name it (Policy.names).
+var (
+	metadataIPs = []net.IP{
+		net.ParseIP("169.254.169.254"), // AWS, GCP, Azure and others
+		net.ParseIP("169.254.170.2"),   // AWS ECS task credentials
+		net.ParseIP("fd00:ec2::254"),   // AWS over IPv6
+		net.ParseIP("100.100.100.200"), // Alibaba Cloud
+	}
+	metadataHosts = map[string]bool{
+		"metadata.google.internal": true, "metadata.goog": true, "metadata.azure.com": true,
+	}
+)
+
+// isMetadata reports whether dest is, or is a CIDR containing, a metadata
+// endpoint.
+func isMetadata(dest string) bool {
+	if metadataHosts[dest] {
+		return true
+	}
+	ip := net.ParseIP(dest)
+	_, destNet, _ := net.ParseCIDR(dest)
+	for _, m := range metadataIPs {
+		if ip != nil && ip.Equal(m) || destNet != nil && destNet.Contains(m) {
+			return true
+		}
+	}
+	return false
+}
+
+// names reports whether an entry is exactly dest, a single host or address,
+// rather than a wider range or parent domain that contains it.
+func (p Policy) names(dest string) bool {
+	ip := net.ParseIP(dest)
+	for _, e := range p.Entries {
+		if normalize(e.Host) == dest || normalize(e.RootDomain) == dest {
+			return true
+		}
+		if _, n, err := net.ParseCIDR(e.Net); err == nil && ip != nil {
+			if ones, bits := n.Mask.Size(); ones == bits && n.IP.Equal(ip) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func normalize(host string) string {
