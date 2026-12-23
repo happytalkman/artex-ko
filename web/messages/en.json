@@ -1,4 +1,184 @@
 {
+  "landing": {
+    "nav": {
+      "features": "Features",
+      "console": "Attack console",
+      "install": "Install",
+      "security": "Security & notice",
+      "open": "Open console",
+      "language": "Language"
+    },
+    "hero": {
+      "badge": "AGPL-3.0 · Autonomous offensive console",
+      "title": "Sets its own goals and keeps digging to the end",
+      "desc": "ARTEX is an offensive console where LLM multi-agents autonomously run reconnaissance, vulnerability validation, and reporting. The Next.js console is embedded in a single Go binary, and every record lands in PostgreSQL.",
+      "open": "Open web console",
+      "install": "Install guide",
+      "note": "Start in the browser, no install · local PostgreSQL records · AGPL-3.0"
+    },
+    "stats": [
+      {
+        "value": "Multi-agent",
+        "label": "Goal decomposition and autonomous execution"
+      },
+      {
+        "value": "Go + Next.js",
+        "label": "Single-binary deployment"
+      },
+      {
+        "value": "PostgreSQL",
+        "label": "Assets, findings, and history"
+      },
+      {
+        "value": "4 languages",
+        "label": "Korean, English, Chinese, Spanish"
+      }
+    ],
+    "visual": {
+      "title": "ARTEX console",
+      "subtitle": "Autonomous attack in progress",
+      "status": "Running",
+      "metrics": [
+        {
+          "value": "128",
+          "label": "Asset nodes"
+        },
+        {
+          "value": "12",
+          "label": "Confirmed findings"
+        },
+        {
+          "value": "4",
+          "label": "Autonomous agents"
+        }
+      ],
+      "mode": "Execution",
+      "modeValue": "Local autonomous run",
+      "rows": [
+        {
+          "name": "recon · acme.com subdomains 12",
+          "state": "done",
+          "tone": "ok"
+        },
+        {
+          "name": "scan · api.acme.com exposed paths 34",
+          "state": "done",
+          "tone": "ok"
+        },
+        {
+          "name": "exploit · /api/users?id= IDOR",
+          "state": "confirmed",
+          "tone": "warn"
+        },
+        {
+          "name": "report · acme-pentest.md",
+          "state": "created",
+          "tone": "new"
+        }
+      ]
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "Recon to report — the whole attack in one screen",
+      "desc": "Tasks, assets, findings, traffic, and LLM usage connect into one graph.",
+      "items": [
+        {
+          "title": "Task dashboard",
+          "desc": "Running tasks, confirmed findings, asset nodes, and LLM token spend in real time."
+        },
+        {
+          "title": "Asset graph",
+          "desc": "Domains, IPs, services, and endpoints visualized with exploration paths."
+        },
+        {
+          "title": "Findings and reports",
+          "desc": "Classify by severity and status, then export CSV and Markdown reports."
+        },
+        {
+          "title": "Traffic evidence",
+          "desc": "Keep raw requests and responses attached to each finding."
+        },
+        {
+          "title": "Intercept approvals",
+          "desc": "Risky actions wait for human review and approval before they run."
+        },
+        {
+          "title": "LLM profiles",
+          "desc": "Manage provider models, proxies, retries, and fallbacks in the UI."
+        },
+        {
+          "title": "Notifications",
+          "desc": "Send findings instantly to DingTalk, Feishu, WeCom, Telegram, or email."
+        },
+        {
+          "title": "Skills and MCP",
+          "desc": "Extend the agent with external tools and skills."
+        }
+      ]
+    },
+    "console": {
+      "eyebrow": "Attack console",
+      "title": "Start an autonomous attack right from the web console",
+      "desc": "Create a task and name the target — LLM multi-agents autonomously run reconnaissance, vulnerability validation, and reporting. Everything is recorded in the asset and exploration graphs.",
+      "points": [
+        "Give it a goal and the agents plan and execute on their own.",
+        "Recon, scanning, exploitation, and reporting are automated end to end.",
+        "Confirmed findings are exported as reports with traffic evidence.",
+        "Risky actions are gated behind human approval.",
+        "157 CyberStrike methodology skills are loaded into the execution agents."
+      ],
+      "platform": "Runs on",
+      "platformValue": "Web browser · Windows, Linux, macOS",
+      "storage": "Data",
+      "storageValue": "Stored in local PostgreSQL",
+      "openTitle": "Open the console",
+      "openDesc": "Start in the browser — no install required.",
+      "openConsole": "Open web console",
+      "installGuide": "Install guide",
+      "versionLabel": "Version",
+      "recordsLabel": "Records",
+      "recordsValue": "PostgreSQL · local",
+      "requirementLabel": "Requirements",
+      "requirementValue": "Modern browser · PostgreSQL 14+",
+      "note": "You set the admin password on first visit. Use only within authorized scope."
+    },
+    "install": {
+      "eyebrow": "Install",
+      "title": "Run it and launch your first attack",
+      "desc": "Open the console and name a target — the autonomous attack starts.",
+      "steps": [
+        {
+          "title": "Open the console",
+          "desc": "Sign in to the web console and set the admin password."
+        },
+        {
+          "title": "Name the target",
+          "desc": "Create a task and set the goal domain/IP and the allowed scope."
+        },
+        {
+          "title": "Autonomous attack",
+          "desc": "Agents run recon, validation, and reporting, stacking results into the graph."
+        }
+      ]
+    },
+    "security": {
+      "title": "Use it only within authorized scope",
+      "desc": "ARTEX is powerful enough to carry out an attack without human intervention. Scanning, probing, or exploiting systems without permission can itself be illegal.",
+      "points": [
+        "Use it only on systems you own or have written permission to test.",
+        "Start with a lab or an intentionally vulnerable local environment such as OWASP Juice Shop or DVWA.",
+        "Any personal data you collect or expose is subject to privacy law."
+      ],
+      "license": "This project is distributed under AGPL-3.0. Read the usage limits and disclaimer in the repository before use."
+    },
+    "footer": {
+      "project": "ARTEX Korean edition",
+      "note": "Autonomous offensive console · authorized scope only",
+      "license": "License: AGPL-3.0",
+      "source": "Source repository",
+      "downloads": "Download guide"
+    }
+  },
   "auth": {
     "login": {
       "agree": "I have read and agree to the <terms>Usage Notice</terms>",

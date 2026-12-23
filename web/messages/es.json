@@ -1,4 +1,184 @@
 {
+  "landing": {
+    "nav": {
+      "features": "Funciones",
+      "console": "Consola de ataque",
+      "install": "Instalación",
+      "security": "Seguridad y aviso",
+      "open": "Abrir consola",
+      "language": "Idioma"
+    },
+    "hero": {
+      "badge": "AGPL-3.0 · Consola ofensiva autónoma",
+      "title": "Fija sus propios objetivos y cava hasta el final",
+      "desc": "ARTEX es una consola ofensiva donde multiagentes LLM ejecutan de forma autónoma reconocimiento, validación de vulnerabilidades y generación de informes. La consola Next.js va integrada en un único binario Go y todo queda registrado en PostgreSQL.",
+      "open": "Abrir consola web",
+      "install": "Guía de instalación",
+      "note": "Empieza en el navegador, sin instalar · registros en PostgreSQL local · AGPL-3.0"
+    },
+    "stats": [
+      {
+        "value": "Multiagente",
+        "label": "Descomposición de metas y ejecución autónoma"
+      },
+      {
+        "value": "Go + Next.js",
+        "label": "Despliegue en un solo binario"
+      },
+      {
+        "value": "PostgreSQL",
+        "label": "Activos, hallazgos e historial"
+      },
+      {
+        "value": "4 idiomas",
+        "label": "Coreano, inglés, chino y español"
+      }
+    ],
+    "visual": {
+      "title": "Consola ARTEX",
+      "subtitle": "Ataque autónomo en curso",
+      "status": "En ejecución",
+      "metrics": [
+        {
+          "value": "128",
+          "label": "Nodos de activos"
+        },
+        {
+          "value": "12",
+          "label": "Hallazgos confirmados"
+        },
+        {
+          "value": "4",
+          "label": "Agentes autónomos"
+        }
+      ],
+      "mode": "Ejecución",
+      "modeValue": "Ejecución autónoma local",
+      "rows": [
+        {
+          "name": "recon · acme.com subdominios 12",
+          "state": "hecho",
+          "tone": "ok"
+        },
+        {
+          "name": "scan · api.acme.com rutas expuestas 34",
+          "state": "hecho",
+          "tone": "ok"
+        },
+        {
+          "name": "exploit · /api/users?id= IDOR",
+          "state": "confirmado",
+          "tone": "warn"
+        },
+        {
+          "name": "report · acme-pentest.md",
+          "state": "creado",
+          "tone": "new"
+        }
+      ]
+    },
+    "features": {
+      "eyebrow": "Funciones",
+      "title": "Del reconocimiento al informe: todo el ataque en una pantalla",
+      "desc": "Tareas, activos, hallazgos, tráfico y uso de LLM se conectan en un solo grafo.",
+      "items": [
+        {
+          "title": "Panel de tareas",
+          "desc": "Tareas en curso, hallazgos confirmados, nodos de activos y consumo de tokens en tiempo real."
+        },
+        {
+          "title": "Grafo de activos",
+          "desc": "Dominios, IP, servicios y endpoints visualizados junto con las rutas de exploración."
+        },
+        {
+          "title": "Hallazgos e informes",
+          "desc": "Clasifica por severidad y estado, y exporta informes CSV y Markdown."
+        },
+        {
+          "title": "Evidencia de tráfico",
+          "desc": "Conserva las peticiones y respuestas originales vinculadas a cada hallazgo."
+        },
+        {
+          "title": "Aprobación de interceptaciones",
+          "desc": "Las acciones de riesgo esperan revisión y aprobación humana antes de ejecutarse."
+        },
+        {
+          "title": "Perfiles LLM",
+          "desc": "Gestiona modelos, proxies, reintentos y respaldos de cada proveedor desde la interfaz."
+        },
+        {
+          "title": "Notificaciones",
+          "desc": "Envía los hallazgos al instante a DingTalk, Feishu, WeCom, Telegram o correo."
+        },
+        {
+          "title": "Habilidades y MCP",
+          "desc": "Amplía los medios del agente con herramientas y habilidades externas."
+        }
+      ]
+    },
+    "console": {
+      "eyebrow": "Consola de ataque",
+      "title": "Lanza un ataque autónomo desde la consola web",
+      "desc": "Crea una tarea e indica el objetivo: los multiagentes LLM ejecutan de forma autónoma reconocimiento, validación de vulnerabilidades e informes. Todo queda registrado en los grafos de activos y de exploración.",
+      "points": [
+        "Da un objetivo y los agentes planifican y ejecutan por sí solos.",
+        "Reconocimiento, escaneo, explotación e informes automatizados de principio a fin.",
+        "Los hallazgos confirmados se exportan como informes con evidencia de tráfico.",
+        "Las acciones de riesgo pasan por una puerta de aprobación humana.",
+        "157 skills de metodología CyberStrike están cargadas en los agentes."
+      ],
+      "platform": "Compatible con",
+      "platformValue": "Navegador web · Windows, Linux, macOS",
+      "storage": "Datos",
+      "storageValue": "Guardados en PostgreSQL local",
+      "openTitle": "Abrir la consola",
+      "openDesc": "Empieza en el navegador, sin instalación.",
+      "openConsole": "Abrir consola web",
+      "installGuide": "Guía de instalación",
+      "versionLabel": "Versión",
+      "recordsLabel": "Registros",
+      "recordsValue": "PostgreSQL · local",
+      "requirementLabel": "Requisitos",
+      "requirementValue": "Navegador moderno · PostgreSQL 14+",
+      "note": "La contraseña de administrador se define en la primera visita. Úsalo solo dentro del alcance autorizado."
+    },
+    "install": {
+      "eyebrow": "Instalación",
+      "title": "Ejecuta y lanza tu primer ataque",
+      "desc": "Abre la consola e indica un objetivo: el ataque autónomo comienza.",
+      "steps": [
+        {
+          "title": "Abrir la consola",
+          "desc": "Accede a la consola web y define la contraseña de administrador."
+        },
+        {
+          "title": "Indicar el objetivo",
+          "desc": "Crea una tarea y fija el dominio/IP objetivo y el alcance permitido."
+        },
+        {
+          "title": "Ataque autónomo",
+          "desc": "Los agentes ejecutan reconocimiento, validación e informes, acumulando resultados en el grafo."
+        }
+      ]
+    },
+    "security": {
+      "title": "Úsalo solo dentro del alcance autorizado",
+      "desc": "ARTEX es lo bastante potente como para ejecutar un ataque sin intervención humana. Escanear, sondear o explotar sistemas sin permiso puede ser delito por sí mismo.",
+      "points": [
+        "Úsalo solo en sistemas propios o para los que tengas permiso por escrito.",
+        "Empieza en un laboratorio o en un entorno local deliberadamente vulnerable como OWASP Juice Shop o DVWA.",
+        "Los datos personales que recopiles o expongas están sujetos a la normativa de protección de datos."
+      ],
+      "license": "Este proyecto se distribuye bajo AGPL-3.0. Lee los límites de uso y el aviso legal del repositorio antes de usarlo."
+    },
+    "footer": {
+      "project": "Edición coreana de ARTEX",
+      "note": "Consola ofensiva autónoma · solo dentro del alcance autorizado",
+      "license": "Licencia: AGPL-3.0",
+      "source": "Repositorio",
+      "downloads": "Guía de descarga"
+    }
+  },
   "auth": {
     "login": {
       "agree": "He leído y acepto el <terms>Aviso de uso</terms>",

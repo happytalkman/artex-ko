@@ -1,4 +1,184 @@
 {
+  "landing": {
+    "nav": {
+      "features": "功能",
+      "console": "攻击控制台",
+      "install": "安装",
+      "security": "安全与声明",
+      "open": "打开控制台",
+      "language": "显示语言"
+    },
+    "hero": {
+      "badge": "AGPL-3.0 · 自主渗透控制台",
+      "title": "自己设定目标，一路打到底的渗透测试",
+      "desc": "ARTEX 是 LLM 多智能体自主执行侦察、漏洞验证与报告编写的攻击控制台。Next.js 控制台内置于 Go 单一二进制，所有记录保存在 PostgreSQL。",
+      "open": "打开 Web 控制台",
+      "install": "安装说明",
+      "note": "浏览器直接开始，无需安装 · 本地 PostgreSQL 记录 · AGPL-3.0"
+    },
+    "stats": [
+      {
+        "value": "多智能体",
+        "label": "目标分解与自主执行"
+      },
+      {
+        "value": "Go + Next.js",
+        "label": "单二进制部署"
+      },
+      {
+        "value": "PostgreSQL",
+        "label": "资产、漏洞与记录"
+      },
+      {
+        "value": "4 种语言",
+        "label": "韩语、英语、中文、西班牙语"
+      }
+    ],
+    "visual": {
+      "title": "ARTEX 控制台",
+      "subtitle": "自主攻击执行中",
+      "status": "运行中",
+      "metrics": [
+        {
+          "value": "128",
+          "label": "资产节点"
+        },
+        {
+          "value": "12",
+          "label": "已确认漏洞"
+        },
+        {
+          "value": "4",
+          "label": "自主智能体"
+        }
+      ],
+      "mode": "执行方式",
+      "modeValue": "本地自主执行",
+      "rows": [
+        {
+          "name": "recon · acme.com 子域名 12",
+          "state": "完成",
+          "tone": "ok"
+        },
+        {
+          "name": "scan · api.acme.com 暴露路径 34",
+          "state": "完成",
+          "tone": "ok"
+        },
+        {
+          "name": "exploit · /api/users?id= IDOR",
+          "state": "已确认",
+          "tone": "warn"
+        },
+        {
+          "name": "report · acme-pentest.md",
+          "state": "已生成",
+          "tone": "new"
+        }
+      ]
+    },
+    "features": {
+      "eyebrow": "功能",
+      "title": "从侦察到报告，攻击全流程尽在一屏",
+      "desc": "任务、资产、漏洞、流量与 LLM 用量连接成一张图。",
+      "items": [
+        {
+          "title": "任务仪表盘",
+          "desc": "实时汇总进行中的任务、已确认漏洞、资产节点和 LLM Token 消耗。"
+        },
+        {
+          "title": "资产图谱",
+          "desc": "将域名、IP、服务和端点连同探索路径一起可视化。"
+        },
+        {
+          "title": "漏洞与报告",
+          "desc": "按严重程度和状态分类，并导出 CSV 与 Markdown 报告。"
+        },
+        {
+          "title": "流量证据",
+          "desc": "把请求与响应原文作为证据关联到漏洞记录。"
+        },
+        {
+          "title": "拦截审批",
+          "desc": "高风险操作先由人工审核批准，再执行。"
+        },
+        {
+          "title": "LLM 配置",
+          "desc": "在界面中管理各供应商的模型、代理、重试与回退。"
+        },
+        {
+          "title": "通知发送",
+          "desc": "发现漏洞后立即发送到钉钉、飞书、企业微信、Telegram 或邮件。"
+        },
+        {
+          "title": "技能与 MCP",
+          "desc": "接入外部工具与技能，扩展智能体的手段。"
+        }
+      ]
+    },
+    "console": {
+      "eyebrow": "攻击控制台",
+      "title": "在 Web 控制台直接发起自主渗透",
+      "desc": "创建任务并指定目标后，LLM 多智能体将自主执行侦察、漏洞验证与报告编写。全过程记录在资产图与探索图中。",
+      "points": [
+        "给出目标，智能体自行规划并执行。",
+        "侦察、扫描、利用、报告全流程自动化。",
+        "已确认漏洞连同流量证据导出为报告。",
+        "高风险动作经人工审批门控后执行。",
+        "157 个 CyberStrike 方法论技能已装载到执行智能体。"
+      ],
+      "platform": "支持环境",
+      "platformValue": "Web 浏览器 · Windows/Linux/macOS",
+      "storage": "数据保存",
+      "storageValue": "本地 PostgreSQL 存储",
+      "openTitle": "打开控制台",
+      "openDesc": "无需安装，浏览器直接开始。",
+      "openConsole": "打开 Web 控制台",
+      "installGuide": "安装说明",
+      "versionLabel": "版本",
+      "recordsLabel": "记录",
+      "recordsValue": "PostgreSQL · 本地",
+      "requirementLabel": "环境要求",
+      "requirementValue": "现代浏览器 · PostgreSQL 14+",
+      "note": "首次访问时设置管理员密码。仅在授权范围内使用。"
+    },
+    "install": {
+      "eyebrow": "安装",
+      "title": "运行并开始第一次渗透",
+      "desc": "打开控制台并指定目标，自主渗透随即开始。",
+      "steps": [
+        {
+          "title": "打开控制台",
+          "desc": "访问 Web 控制台并设置管理员密码。"
+        },
+        {
+          "title": "指定目标",
+          "desc": "创建任务，设置目标域名/IP 与允许范围。"
+        },
+        {
+          "title": "自主渗透",
+          "desc": "智能体自主执行侦察、验证与报告，结果沉淀到图中。"
+        }
+      ]
+    },
+    "security": {
+      "title": "仅在授权范围内使用",
+      "desc": "ARTEX 强大到无需人工介入即可完成攻击过程。未经许可对系统进行扫描、探测或利用，本身就可能构成违法。",
+      "points": [
+        "仅限用于自己拥有或已获得书面许可的环境。",
+        "先在实验环境或 OWASP Juice Shop、DVWA 等故意易受攻击的本地环境中验证。",
+        "收集或泄露的个人信息受个人信息保护相关法律约束。"
+      ],
+      "license": "本项目以 AGPL-3.0 发布。使用前请阅读仓库中的使用限制与免责声明。"
+    },
+    "footer": {
+      "project": "ARTEX 韩语版",
+      "note": "自主渗透控制台 · 仅在授权范围内使用",
+      "license": "许可证：AGPL-3.0",
+      "source": "源码仓库",
+      "downloads": "下载说明"
+    }
+  },
   "auth": {
     "login": {
       "agree": "我已阅读并同意<terms>《使用须知》</terms>",
