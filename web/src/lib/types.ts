@@ -371,6 +371,13 @@ export interface TaskScopeEnforceState {
   basis?: "manual" | "agent";
 }
 
+// 새 작업이 시작할 때 갖는 인가 범위. enabled 이면 범위 강제를 켠 채로 만들고 두 목록을 함께 등록한다.
+export interface ScopeDefault {
+  enabled: boolean;
+  allow: string[];
+  exclude: string[];
+}
+
 export type CompanyScopeKind = "domain" | "ip" | "cidr" | "icp" | "keyword";
 
 // 新增企业时提交的结构化资产范围规则。

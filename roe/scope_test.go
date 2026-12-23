@@ -230,3 +230,55 @@ func TestEntryFieldsAuthorizeIndependently(t *testing.T) {
 		t.Errorf("an entry must not authorize destinations outside its fields")
 	}
 }
+
+func TestExcludeOverridesEverything(t *testing.T) {
+	p := labPolicy
+	p.Exclude = []Entry{{RootDomain: "pay.acme.com"}, {Net: "10.10.10.7/32"}, {Net: "10.10.10.64/26"}, {RootDomain: "github.com"}}
+	for dest, want := range map[string]Class{
+		"pay.acme.com":      Excluded,
+		"API.Pay.acme.com.": Excluded,
+		"notpay.acme.com":   Allowed,
+		"acme.com":          Allowed,
+		"10.10.10.7":        Excluded,
+		"10.10.10.8":        Allowed,
+		"10.10.10.0/28":     Excluded, // contains the excluded address
+		"10.10.10.16/28":    Allowed,
+		"10.10.10.80/28":    Excluded, // inside the excluded range
+		"10.10.0.0/16":      Excluded,
+		"api.github.com":    Excluded, // utility hosts give way too
+		"pypi.org":          Ignored,
+		"evil.com":          Denied,
+	} {
+		if got := p.Classify(dest); got != want {
+			t.Errorf("Classify(%q) = %v, want %v", dest, got, want)
+		}
+	}
+}
+
+func TestMetadataNeedsToBeNamed(t *testing.T) {
+	broad := []Entry{{Net: "169.254.0.0/16"}, {Net: "100.64.0.0/10"}, {Net: "fd00::/8"}, {RootDomain: "internal"}, {RootDomain: "azure.com"}}
+	for _, tt := range []struct {
+		dest    string
+		entries []Entry
+		want    Class
+	}{
+		{"169.254.169.254", broad, Denied},
+		{"::ffff:169.254.169.254", broad, Denied},
+		{"169.254.170.2", broad, Denied},
+		{"100.100.100.200", broad, Denied},
+		{"fd00:ec2::254", broad, Denied},
+		{"metadata.google.internal", broad, Denied},
+		{"metadata.azure.com", broad, Denied},
+		{"169.254.0.0/16", broad, Denied},
+		{"169.254.1.1", broad, Allowed},
+		{"db.internal", broad, Allowed},
+		{"169.254.169.254", []Entry{{Net: "169.254.169.254/32"}}, Allowed},
+		{"169.254.169.254", []Entry{{Host: "169.254.169.254"}}, Allowed},
+		{"169.254.170.2", []Entry{{Net: "169.254.0.0/16"}, {Net: "169.254.169.254/32"}}, Denied},
+		{"metadata.google.internal", []Entry{{Host: "metadata.google.internal"}}, Allowed},
+	} {
+		if got := (Policy{Enforce: true, Entries: tt.entries}).Classify(tt.dest); got != tt.want {
+			t.Errorf("Policy{%v}.Classify(%q) = %v, want %v", tt.entries, tt.dest, got, tt.want)
+		}
+	}
+}

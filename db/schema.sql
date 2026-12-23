@@ -550,6 +550,8 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS coverage_enabled BOOLEAN NOT NULL DEF
 -- true=워커의 도구 호출이 task_scope 에 등록된 대상만 접근할 수 있다
 -- (db.TaskScopePolicy · roe 패키지 참고). 판단은 매 도구 호출마다 DB 에서 읽는다.
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_enforce BOOLEAN NOT NULL DEFAULT false;
+-- 범위 강제 중에 항상 차단할 대상(도메인·IP·CIDR 문자열 배열). 허용 범위보다 우선한다.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_exclude JSONB NOT NULL DEFAULT '[]';
 -- queued_at makes admission FIFO reflect the actual enqueue order rather than the
 -- task creation order. queue_mode distinguishes first bootstrap from resuming an
 -- exploration that already owns goals/history.

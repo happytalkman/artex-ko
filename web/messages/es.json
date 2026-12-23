@@ -823,7 +823,14 @@
           "basisManual": "Se está aplicando el alcance que añadiste.",
           "basisAgent": "No has añadido ningún alcance, así que se usan en su lugar los registros del propio agente. Añade los objetivos autorizados para aplicar solo esos."
         },
-        "empty": "No hay alcance de prueba. Al añadirlo, puede usarse como denominador de la cobertura de activos."
+        "empty": "No hay alcance de prueba. Al añadirlo, puede usarse como denominador de la cobertura de activos.",
+        "exclude": {
+          "label": "Objetivos excluidos",
+          "desc": "Siempre se bloquean mientras el alcance se aplica, aunque estén dentro del alcance permitido. Un dominio excluye también sus subdominios, y se bloquea el escaneo de rangos que contengan un objetivo excluido.",
+          "inactive": "La aplicación del alcance está desactivada, así que ahora no se aplican.",
+          "placeholder": "p. ej. pay.example.com o 10.0.0.1",
+          "remove": "Eliminar el objetivo excluido {target}"
+        }
       },
       "heartbeat": {
         "title": "Heartbeat",
@@ -3415,6 +3422,17 @@
       "title": "Idioma de la interfaz",
       "desc": "El idioma del texto en pantalla y de los informes, resúmenes y respuestas de chat que escriben los agentes. Se aplica de inmediato, sin necesidad de guardar. El idioma de la pantalla se guarda solo en este navegador, por lo que deberá elegirlo de nuevo si cambia de navegador o borra los datos del sitio. El idioma de salida de los agentes se guarda en el servidor y se aplica desde cualquier navegador.",
       "label": "Idioma"
+    },
+    "scopeDefault": {
+      "title": "Alcance predeterminado de tareas nuevas",
+      "desc": "Si se activa, cada tarea nueva empieza con la aplicación del alcance activada y con los objetivos siguientes registrados. Las tareas existentes no cambian.",
+      "enable": "Aplicar a tareas nuevas",
+      "allow": "Objetivos permitidos",
+      "allowHint": "Un dominio, IP o CIDR por línea. example.com permite también sus subdominios; app.example.com permite solo ese host. Déjelo vacío para usar el alcance que registre el agente.",
+      "exclude": "Objetivos excluidos",
+      "excludeHint": "Siempre se bloquean, aunque estén dentro de los permitidos. Un dominio excluye también sus subdominios.",
+      "saved": "Alcance predeterminado guardado",
+      "loadFailed": "No se pudo cargar el alcance predeterminado: {error}"
     }
   },
   "llmPage": {

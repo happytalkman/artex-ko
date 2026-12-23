@@ -280,3 +280,34 @@ func TestScopeDenialRecordsASingleBlock(t *testing.T) {
 		t.Errorf("audit has %d block entries, want exactly one for the scope denial", blocks)
 	}
 }
+
+// An excluded target is blocked outright, even in a call that also names an
+// authorized one and would otherwise only ask the operator.
+func TestScopeExcludedTargetIsBlockedWithoutAsking(t *testing.T) {
+	policy := acmeOnly
+	policy.Exclude = []roe.Entry{{RootDomain: "pay.acme.com"}}
+	for _, command := range []string{
+		`curl https://pay.acme.com/`,
+		`curl https://www.acme.com/ https://api.pay.acme.com/`,
+	} {
+		f := newScopeFixture(policy)
+		f.sink.approve = true
+		blocked, message := f.call(workerCtx(), "Bash", bashInput(t, command))
+		if !blocked || !strings.Contains(message, "【ARTEX 平台管控·非目标防御】") || !strings.Contains(message, "pay.acme.com") {
+			t.Errorf("%s: blocked=%v message=%q, want a governance block naming the target", command, blocked, message)
+		}
+		if len(f.sink.asks) != 0 {
+			t.Errorf("%s: raised an approval request for an excluded target", command)
+		}
+		if last, ok := lastAudit(f.g); !ok || last.Action != "block" || !strings.HasPrefix(last.Reason, "[범위] 제외 대상 차단: ") {
+			t.Errorf("%s: audit = %+v, want the exclusion reason", command, last)
+		}
+		if len(f.sink.logged) != 1 {
+			t.Errorf("%s: intercept history = %+v, want one entry", command, f.sink.logged)
+		}
+	}
+	f := newScopeFixture(policy)
+	if blocked, message := f.call(workerCtx(), "Bash", bashInput(t, `curl https://www.acme.com/`)); blocked {
+		t.Errorf("an authorized target was blocked: %s", message)
+	}
+}
