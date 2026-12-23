@@ -3150,6 +3150,29 @@
       "renameFailed": "Rename failed: {msg}",
       "pinFailed": "Pin failed: {msg}",
       "unpinFailed": "Unpin failed: {msg}"
+    },
+    "voice": {
+      "start": "Voice input",
+      "stop": "Stop recording and transcribe",
+      "cancel": "Discard recording",
+      "transcribing": "Transcribing…",
+      "nothingHeard": "No speech was detected. Please try again.",
+      "failed": "Voice input failed: {error}",
+      "denied": "Microphone access is blocked. Allow it in system settings or the browser.",
+      "noMicrophone": "No microphone is connected.",
+      "insecure": "The browser blocks the microphone at this address. Use HTTPS or localhost.",
+      "setup": {
+        "title": "Set up voice input",
+        "desc": "Speech is transcribed only on the computer running ARTEX and is never sent elsewhere.",
+        "engineMissing": "The computer running ARTEX needs whisper-cli. On a Mac, install it from the terminal with this command.",
+        "recheck": "Check again",
+        "modelMissing": "The speech model ({size} MB) has to be downloaded once from Hugging Face.",
+        "download": "Download",
+        "downloading": "Downloading the model",
+        "progress": "{received} MB / {size} MB",
+        "downloadFailed": "Download failed: {error}",
+        "ready": "Ready. Close this window, press the microphone button and speak."
+      }
     }
   },
   "linkTraffic": {
