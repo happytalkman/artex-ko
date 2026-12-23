@@ -546,6 +546,10 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS queued BOOLEAN NOT NULL DEFAULT false
 -- 给 agent 开放 add_task_scope/list_untested_assets;false=全部关闭(见 task_scope.go)。
 -- 存量任务默认 true 保持原行为;company 关联(task_scope kind=company)不受此开关影响。
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS coverage_enabled BOOLEAN NOT NULL DEFAULT true;
+-- 인가 범위 강제(RoE) 스위치;补旧库。false(기본)=범위를 강제하지 않는 기존 동작.
+-- true=워커의 도구 호출이 task_scope 에 등록된 대상만 접근할 수 있다
+-- (db.TaskScopePolicy · roe 패키지 참고). 판단은 매 도구 호출마다 DB 에서 읽는다.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS scope_enforce BOOLEAN NOT NULL DEFAULT false;
 -- queued_at makes admission FIFO reflect the actual enqueue order rather than the
 -- task creation order. queue_mode distinguishes first bootstrap from resuming an
 -- exploration that already owns goals/history.
@@ -1073,7 +1077,8 @@ ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS reason TEXT NOT NULL DEFA
 ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS audit JSONB;
 ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS decision_source TEXT NOT NULL DEFAULT '';
 UPDATE intercept_pending SET decision_source=CASE WHEN rule_id IS NOT NULL THEN 'rule'
- WHEN reason LIKE '[模型]%' THEN 'model' ELSE 'unknown' END WHERE decision_source='';
+ WHEN reason LIKE '[模型]%' THEN 'model'
+ WHEN reason LIKE '[범위]%' THEN 'scope' ELSE 'unknown' END WHERE decision_source='';
 
 -- =====================================================================
 -- L. 漏洞发现持久化
@@ -1144,7 +1149,11 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS evidence_version BIGINT NOT NULL D
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS report_evidence_version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_vector TEXT NOT NULL DEFAULT '';
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_score NUMERIC(4,1) NOT NULL DEFAULT 0;
-CREATE INDEX IF NOT EXISTS idx_llm_usage_worker ON llm_usage(worker, ts DESC);
+-- 연속 모니터링(예약 재실행)과 작업 유형(pentest|ctf).
+-- schedule: 5필드 cron 식(분 시 일 월 요일, 서버 로컬 시간대). '' = 예약 없음.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS schedule TEXT NOT NULL DEFAULT '';
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS schedule_last_run_at TIMESTAMPTZ;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS task_type TEXT NOT NULL DEFAULT 'pentest';
 
 CREATE TABLE IF NOT EXISTS traffic_evidence_snapshots (
     id TEXT PRIMARY KEY,
@@ -1387,3 +1396,27 @@ CREATE INDEX IF NOT EXISTS idx_notification_deliveries_batch
     ON notification_deliveries(batch_id) WHERE batch_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_notification_deliveries_channel
     ON notification_deliveries(channel_id, id DESC);
+
+-- =====================================================================
+-- N. 사용자 자원 라이브러리
+-- =====================================================================
+-- 사용자가 에이전트에 제공하는 참고 자원(워드리스트·계정 파일·API 문서·소스 코드 묶음 등)의
+-- 메타데이터. 파일 본문은 데이터 디렉터리의 resources/ 아래에 두며, 그곳의 실제 이름은
+-- 서버가 정한다(stored_name) — 원본 파일 이름(filename)은 표시·다운로드에만 쓰고 경로로
+-- 쓰지 않는다. 작업에 속하지 않는 전역 선반이라 작업을 지워도 남는다. 이름의 유일성은
+-- 요구하지 않는다(같은 이름으로 여러 판을 올릴 수 있다).
+CREATE TABLE IF NOT EXISTS resources (
+    id          BIGSERIAL PRIMARY KEY,
+    name        TEXT NOT NULL,
+    filename    TEXT NOT NULL,
+    stored_name TEXT NOT NULL,
+    size        BIGINT NOT NULL DEFAULT 0,
+    mime_type   TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+DROP TRIGGER IF EXISTS trg_resources_upd ON resources;
+CREATE TRIGGER trg_resources_upd BEFORE UPDATE ON resources
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE INDEX IF NOT EXISTS idx_resources_name ON resources(name);

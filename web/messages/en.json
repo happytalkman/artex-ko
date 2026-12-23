@@ -623,6 +623,12 @@
         },
         "companyFallback": "Company #{id}",
         "inherited": "Inherited",
+        "enforce": {
+          "label": "Enforce scope",
+          "desc": "When on, worker tool calls may only reach the targets you added to this task. A call naming only out-of-scope hosts is blocked; one that mixes them with an in-scope target asks for your approval. With no scope registered, every destination is blocked.",
+          "basisManual": "Enforcing the scope you added.",
+          "basisAgent": "You have added no scope, so the agent's own registrations are used instead. Add the authorized targets to enforce only those."
+        },
         "empty": "No test scope. Once added, it can serve as the denominator for asset coverage."
       },
       "heartbeat": {

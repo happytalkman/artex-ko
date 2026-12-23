@@ -623,6 +623,12 @@
         },
         "companyFallback": "Empresa #{id}",
         "inherited": "Heredado",
+        "enforce": {
+          "label": "Aplicar alcance",
+          "desc": "Cuando está activado, las llamadas de herramientas del worker solo pueden alcanzar los objetivos que añadiste a esta tarea. Una llamada que solo incluya hosts fuera del alcance se bloquea; una que los mezcle con un objetivo dentro del alcance solicita tu aprobación. Sin ningún alcance registrado, se bloquean todos los destinos.",
+          "basisManual": "Se está aplicando el alcance que añadiste.",
+          "basisAgent": "No has añadido ningún alcance, así que se usan en su lugar los registros del propio agente. Añade los objetivos autorizados para aplicar solo esos."
+        },
         "empty": "No hay alcance de prueba. Al añadirlo, puede usarse como denominador de la cobertura de activos."
       },
       "heartbeat": {

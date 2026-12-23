@@ -27,6 +27,20 @@ func TestMain(m *testing.M) {
 	// loop's dispatch is covered through direct stepRealtime/stepDigest calls.
 	os.Setenv(notifyBackgroundDisabledEnv, "1")
 
+	// server.New otherwise restores every unfinished task the configured
+	// database already holds: planner/worker loops, a deadline coordinator and
+	// the startup concurrency reconcile. A test binary shares that database
+	// with every other test, so those are tasks earlier tests failed to clean
+	// up — or, when config.json points the suite at a developer's working
+	// database, that developer's real tasks. The restored loops outlived the
+	// test, kept writing into its t.TempDir after the test returned (the
+	// intermittent "TempDir RemoveAll cleanup: directory not empty" failure of
+	// TestConversationPatchReturnsPinState) and called the configured LLM
+	// provider for real. No test can assert on loops started for a task it did
+	// not create, so disable the restore suite-wide; the restore path itself
+	// is covered by tests that call restoreTaskRuntimes directly.
+	os.Setenv(taskRestoreDisabledEnv, "1")
+
 	dsn, _, err := db.DSN()
 	if err != nil {
 		os.Exit(m.Run())

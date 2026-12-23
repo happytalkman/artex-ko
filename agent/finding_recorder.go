@@ -18,9 +18,9 @@ const findingTrafficGuidance = "\n\n**漏洞流量证据（可选）**：调用 
 
 // findingCVSSGuidance instructs the worker to determine and supply CVSS v3.1
 // base vectors for each finding via the report_finding tool.
-// PoC gate: a finding with no traffic_refs and no evidence is downgraded to 'info'
+// PoC gate: a finding with no traffic_refs and no evidence is downgraded to 'low'
 // severity by the recording layer, since it cannot be confirmed without proof.
-const findingCVSSGuidance = "\n\n**CVSS v3.1 자동 채점 및 PoC 게이트**：每条漏洞上报时，请在 cvss_vector 字段中提供 CVSS v3.1 基础评分向量（格式：AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_，例如 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H）。评分会自动从向量计算（也可在 cvss_score 手动覆盖）。若无 traffic_refs 且 evidence 为空，说明无可验证证据，系统会将严重级别自动降为 info（PoC 门控）——请务必在 evidence 保留命令输出、日志或 PoC 片段，或绑定真实流量 ID。"
+const findingCVSSGuidance = "\n\n**CVSS v3.1 자동 채점 및 PoC 게이트**：每条漏洞上报时，请在 cvss_vector 字段中提供 CVSS v3.1 基础评分向量（格式：AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_，例如 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H）。评分会自动从向量计算（也可在 cvss_score 手动覆盖）。若无 traffic_refs 且 evidence 为空，说明无可验证证据，系统会将严重级别自动降为 low（PoC 门控）——请务必在 evidence 保留命令输出、日志或 PoC 片段，或绑定真实流量 ID。"
 
 func (t *ToolSet) SetFindingRecorder(r FindingRecorder)   { t.findingRecorder = r }
 func (w *Worker) SetFindingRecorder(r FindingRecorder)    { w.findingRecorder = r }

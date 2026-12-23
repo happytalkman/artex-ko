@@ -47,91 +47,91 @@ agent/finding_workflow.go
 
 ## 구현 계획
 
-- [ ] 1. **[FEAT-001] DB: findings에 CVSS 컬럼 추가**
+- [x] 1. **[FEAT-001] DB: findings에 CVSS 컬럼 추가**
   - `db/schema.sql`: `ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_vector TEXT NOT NULL DEFAULT '';` 및 `cvss_score NUMERIC(4,1) NOT NULL DEFAULT 0;` 추가. `idx_llm_usage_worker` 인덱스 추가.
   - Files: `db/schema.sql`
   - Verify: `go build ./...`
 
-- [ ] 2. **[FEAT-001] CVSS v3.1 계산기**
+- [x] 2. **[FEAT-001] CVSS v3.1 계산기**
   - `db/cvss.go` (new): `CalcCVSS31Score(vector string) (float64, error)`. `db/cvss_test.go`: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H → 9.8.
   - Files: `db/cvss.go`, `db/cvss_test.go`
   - Verify: `go test ./db/... -run TestCalcCVSS31`
 
-- [ ] 3. **[FEAT-001] DBFinding + AddFinding에 CVSS 필드 추가**
+- [x] 3. **[FEAT-001] DBFinding + AddFinding에 CVSS 필드 추가**
   - `db/findings.go`: DBFinding에 CvssVector/CvssScore 추가. `findingSelectCols`에 컬럼 추가. `scanFindings` 업데이트. `AddFinding` 시그니처 확장. `RecordFindingInput` 구조체도 동일 필드 추가.
   - Files: `db/findings.go`
   - Verify: `go build ./...`
 
-- [ ] 4. **[FEAT-001] report_finding 도구 스키마에 CVSS + PoC 게이트**
+- [x] 4. **[FEAT-001] report_finding 도구 스키마에 CVSS + PoC 게이트**
   - `agent/toolcatalog.go`: report_finding 스키마에 `cvss_vector`, `cvss_score` 옵셔널 필드 추가.
   - `agent/finding_workflow.go`: `findingWorkflowTools()`에 `findingCVSSGuidance` 상수 주입.
   - `server/finding_workflow.go`: CalcCVSS31Score 호출 + PoC 게이트 (traffic_refs==[] && evidence=="" → severity='info').
   - Files: `agent/toolcatalog.go`, `agent/finding_workflow.go`, `server/finding_workflow.go`
   - Verify: `go test ./agent/... ./server/...`
 
-- [ ] 5. **[FEAT-001] report/report.go에 CVSS 표시**
+- [x] 5. **[FEAT-001] report/report.go에 CVSS 표시**
   - `findingView`에 CvssVector/CvssScore. `Markdown()` 헤더 형식 `[SEVERITY / CVSS: X.X]`.
   - Files: `report/report.go`
   - Verify: `go test ./report/...`
 
-- [ ] 6. **[FEAT-001] LLM 통계 엔드포인트 /api/llm/stats**
+- [x] 6. **[FEAT-001] LLM 통계 엔드포인트 /api/llm/stats**
   - `db/llm_usage.go`: `WorkerLatencyStats()` 추가 (avg/p95 레이턴시, 에러율).
   - `server/llm_stats.go` (new): `getLLMStats` 핸들러.
   - `server/server.go`: `mux.HandleFunc("GET /api/llm/stats", s.getLLMStats)` 등록.
   - Files: `db/llm_usage.go`, `server/llm_stats.go`, `server/server.go`
   - Verify: `go build ./...`
 
-- [ ] 7. **[FEAT-002] DB: tasks에 schedule/task_type 컬럼 추가**
+- [x] 7. **[FEAT-002] DB: tasks에 schedule/task_type 컬럼 추가**
   - `db/schema.sql`: `schedule TEXT NOT NULL DEFAULT ''`, `schedule_last_run_at TIMESTAMPTZ`, `task_type TEXT NOT NULL DEFAULT 'pentest'`.
   - Files: `db/schema.sql`
   - Verify: `go build ./...`
 
-- [ ] 8. **[FEAT-002] db/tasks.go + cron 파서**
+- [x] 8. **[FEAT-002] db/tasks.go + cron 파서**
   - Task 구조체에 Schedule/ScheduleLastRunAt/TaskType 추가. `ListScheduledTasks()`, `SetTaskScheduleLastRun()` 구현.
   - `server/scheduler.go`: `parseCronNextFire(expr string, since time.Time) (time.Time, error)` 헬퍼.
   - Files: `db/tasks.go`, `server/scheduler.go`
   - Verify: `go build ./...`
 
-- [ ] 9. **[FEAT-002] 연속 모니터링: scheduler.go에 fireScheduledTasks**
+- [x] 9. **[FEAT-002] 연속 모니터링: scheduler.go에 fireScheduledTasks**
   - `scheduler.step()`에 `sc.fireScheduledTasks()` 추가. 기한 도래 시 SetTaskScheduleLastRun + engine start. 신규 취약점 watermark 비교 후 notify 연동.
   - Files: `server/scheduler.go`
   - Verify: `go build ./...`
 
-- [ ] 10. **[FEAT-002] task metadata API에 schedule/task_type 반영**
+- [x] 10. **[FEAT-002] task metadata API에 schedule/task_type 반영**
   - `server/task_metadata.go`: updateTaskMetadata에서 schedule/task_type 파싱·저장. 한국어 에러 상수 추가.
   - Files: `server/task_metadata.go`, `server/server.go`
   - Verify: `go build ./...`
 
-- [ ] 11. **[FEAT-002] CTF 모드: 플래그 감지**
+- [x] 11. **[FEAT-002] CTF 모드: 플래그 감지**
   - `agent/goals.go`: `detectCTFFlag(text string) (flag string, found bool)` — 정규식 `(?i)(flag|htb|ctf|picoctf|root)\{[^}]+\}`.
   - `agent/worker.go`: task_type=='ctf' 조건 하에 감지 → report_finding 자동 호출.
   - `agent/promptcatalog.go`: `ctfModeGuidance` 상수.
   - Files: `agent/goals.go`, `agent/worker.go`, `agent/promptcatalog.go`
   - Verify: `go test ./agent/... -run TestDetectCTFFlag`
 
-- [ ] 12. **[FEAT-002] 복테스트 fixed 시 findings.status 자동 변경 보완**
+- [x] 12. **[FEAT-002] 복테스트 fixed 시 findings.status 자동 변경 보완**
   - `db/finding_retests.go`: RecordFindingRetestResult에서 verdict='fixed' 시 동일 트랜잭션 내 `UPDATE findings SET status='fixed'` 확인·추가.
   - Files: `db/finding_retests.go`
   - Verify: `go test ./db/... -run TestFindingRetestFixed`
 
-- [ ] 13. **[FEAT-003] 스킬: Linux LPE**
+- [x] 13. **[FEAT-003] 스킬: Linux LPE**
   - `skills/linux-lpe/SKILL.md` (frontmatter + SUID/sudo/cron/PATH/kernel 체크리스트).
   - `skills/linux-lpe/scripts/linpeas_parse.py` (LinPEAS 출력 파싱, JSON 출력).
   - Files: `skills/linux-lpe/SKILL.md`, `skills/linux-lpe/scripts/linpeas_parse.py`
   - Verify: `python3 -m py_compile skills/linux-lpe/scripts/linpeas_parse.py`
 
-- [ ] 14. **[FEAT-003] 스킬: Whitebox Analysis**
+- [x] 14. **[FEAT-003] 스킬: Whitebox Analysis**
   - `skills/whitebox-analysis/SKILL.md`. `skills/whitebox-analysis/scripts/ast_scan.py` (Python ast, 위험 싱크 탐지).
   - Files: `skills/whitebox-analysis/SKILL.md`, `skills/whitebox-analysis/scripts/ast_scan.py`
   - Verify: `python3 -m py_compile skills/whitebox-analysis/scripts/ast_scan.py`
 
-- [ ] 15. **[FEAT-003] 스킬: GraphQL Audit + WebSocket Fuzz**
+- [x] 15. **[FEAT-003] 스킬: GraphQL Audit + WebSocket Fuzz**
   - `skills/graphql-audit/SKILL.md` (인트로스펙션→퍼징→권한 우회).
   - `skills/websocket-fuzz/SKILL.md` (핸드셰이크→메시지 열거→인증 우회).
   - Files: `skills/graphql-audit/SKILL.md`, `skills/websocket-fuzz/SKILL.md`
   - Verify: Both files have valid frontmatter
 
-- [ ] 16. **[FEAT-003] 스킬: Cloud Audit + TOTP**
+- [x] 16. **[FEAT-003] 스킬: Cloud Audit + TOTP**
   - `skills/cloud-audit/SKILL.md` (AWS/GCP/Azure). `skills/cloud-audit/scripts/aws_check.sh`.
   - `skills/playwright-cli/references/totp-login.md`. `skills/playwright-cli/scripts/totp.py` (RFC 6238, stdlib).
   - Files: 위 4개 파일

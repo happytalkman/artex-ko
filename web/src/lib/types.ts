@@ -364,6 +364,13 @@ export interface TaskScopeRow {
   reason?: string;
 }
 
+// 작업의 인가 범위 강제 상태. basis 는 강제 중일 때만 있으며, "manual" 은 사용자가 직접
+// 등록한 범위를, "agent" 는 사용자가 등록하지 않아 에이전트가 등록한 범위를 대신 쓰는 경우다.
+export interface TaskScopeEnforceState {
+  enabled: boolean;
+  basis?: "manual" | "agent";
+}
+
 export type CompanyScopeKind = "domain" | "ip" | "cidr" | "icp" | "keyword";
 
 // 新增企业时提交的结构化资产范围规则。

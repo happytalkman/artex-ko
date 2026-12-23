@@ -85,7 +85,14 @@ type Worker struct {
 	// maxTokensFn resolves the per-reply output cap in tokens, on the same
 	// per-run basis. nil or 0 = send no cap and let the endpoint decide.
 	maxTokensFn func() int
+	// taskTypeFn resolves a task's type (pentest|ctf) per run; nil = pentest.
+	// ctf adds ctfModeGuidance to the system prompt and auto-records flags seen
+	// in tool output (see ctf.go).
+	taskTypeFn func(taskID int64) string
 }
+
+// SetTaskTypeResolver wires the per-run task type lookup (see taskTypeFn).
+func (w *Worker) SetTaskTypeResolver(fn func(int64) string) { w.taskTypeFn = fn }
 
 // WorkerSessionID returns the stable transcript key used by a worker intent.
 // Worker slots are reusable, so the intent id (rather than work#N) is the
@@ -417,6 +424,10 @@ func (w *Worker) execute(ctx context.Context, name string, taskID int64, as *db.
 			}
 		}
 	}
+	ctf := isCTFTask(w.taskTypeFn, taskID)
+	if ctf {
+		sysBody += ctfModeGuidance
+	}
 	sysBody += "\n\n开始执行上面这条意图：只做它、只产生事实、assets、finding、做完即停。"
 	system, boundary := deferredSystem(sysBody, def)
 	// 任务级 deadline(经 ctx 注入)夹逼本 run 的墙钟预算 + 决定收尾词(见 taskclock.go)。
@@ -467,6 +478,9 @@ func (w *Worker) execute(ctx context.Context, name string, taskID int64, as *db.
 		Todos:         actool.NewTodoStore(),                  // 会话级临时待办（TodoWrite），纯规划用，退出即丢
 		NonStreaming:  w.nonStreaming(),                       // 该 profile 选非流式时走 Provider.Complete
 		MaxTokens:     w.maxTokens(),                          // 0 = 不发上限,由服务端默认值决定
+	}
+	if ctf { // CTF: 도구 출력에서 플래그 자동 감지·기록 (Guard 훅은 그대로 위임)
+		hooks = &ctfHook{inner: hooks, tsx: tsx, worker: name}
 	}
 	if hooks != nil { // typed-nil guard: only set when concrete (avoids harness panic)
 		opts.Hooks = hooks

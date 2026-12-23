@@ -16,10 +16,13 @@ import (
 // 어느 하나라도 중국어로 되돌리면 이 테스트가 실패한다.
 func TestTaskMetadataErrorConstantsLocalized(t *testing.T) {
 	cases := map[string]string{
-		"errTaskMetaRequestTooLarge": errTaskMetaRequestTooLarge,
-		"errTaskMetaNoFields":        errTaskMetaNoFields,
-		"errTaskMetaNameEmpty":       errTaskMetaNameEmpty,
-		"errTaskMetaNameTooLongFmt":  fmt.Sprintf(errTaskMetaNameTooLongFmt, maxTaskNameRunes),
+		"errTaskMetaRequestTooLarge":    errTaskMetaRequestTooLarge,
+		"errTaskMetaNoFields":           errTaskMetaNoFields,
+		"errTaskMetaNameEmpty":          errTaskMetaNameEmpty,
+		"errTaskMetaNameTooLongFmt":     fmt.Sprintf(errTaskMetaNameTooLongFmt, maxTaskNameRunes),
+		"errTaskMetaScheduleInvalidFmt": fmt.Sprintf(errTaskMetaScheduleInvalidFmt, "x"),
+		"errTaskMetaScheduleNever":      errTaskMetaScheduleNever,
+		"errTaskMetaTaskTypeInvalid":    errTaskMetaTaskTypeInvalid,
 	}
 	for label, msg := range cases {
 		assertKoreanError(t, label, msg)
@@ -63,6 +66,11 @@ func TestUpdateTaskMetadataResponsesLocalized(t *testing.T) {
 		{"no_fields", `{}`, http.StatusBadRequest, errTaskMetaNoFields},
 		{"name_empty", `{"name":"  "}`, http.StatusBadRequest, errTaskMetaNameEmpty},
 		{"name_too_long", `{"name":"` + strings.Repeat("가", maxTaskNameRunes+1) + `"}`, http.StatusBadRequest, fmt.Sprintf(errTaskMetaNameTooLongFmt, maxTaskNameRunes)},
+		// 연속 모니터링·작업 유형 검증도 DB 전에 끝난다.
+		{"schedule_field_count", `{"schedule":"0 2 * *"}`, http.StatusBadRequest, fmt.Sprintf(errTaskMetaScheduleInvalidFmt, `cron 식은 공백으로 구분된 5개 필드(분 시 일 월 요일)여야 합니다: "0 2 * *"`)},
+		{"schedule_out_of_range", `{"schedule":"61 * * * *"}`, http.StatusBadRequest, fmt.Sprintf(errTaskMetaScheduleInvalidFmt, `cron 분 필드 값은 0~59 범위여야 합니다: "61"`)},
+		{"schedule_never", `{"schedule":"0 0 31 2 *"}`, http.StatusBadRequest, errTaskMetaScheduleNever},
+		{"task_type_invalid", `{"task_type":"redteam"}`, http.StatusBadRequest, errTaskMetaTaskTypeInvalid},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

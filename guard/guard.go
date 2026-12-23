@@ -1,9 +1,11 @@
 // Package guard implements the safety boundary layer (docs §11): an audit log,
-// user-configured intercept-rule evaluation, and Observer/G5 failure attribution.
+// the task authorization scope (package roe), user-configured intercept-rule
+// evaluation, and Observer/G5 failure attribution.
 // Every tool call passes through the PreToolUse hook before executing.
-// (The RoE authorization-scope mechanism was removed; a replacement may be added
-// later.) Destructive/exfil gating is no longer hard-coded here — it lives in the
-// DB intercept rules (seeded as ordinary [内置] rules, so users can disable or
+// (The earlier hard-coded RoE authorization-scope mechanism was removed; the
+// scope check in scope.go is its replacement, driven by each task's task_scope
+// rows.) Destructive/exfil gating is not hard-coded here — it lives in the DB
+// intercept rules (seeded as ordinary [内置] rules, so users can disable or
 // delete them), evaluated via applyIntercept.
 package guard
 
@@ -34,17 +36,29 @@ type Guard struct {
 	attrib      map[string]int // failure attribution counts (Observer / G5)
 	reg         *hook.Registry
 	interceptor *intercept.Interceptor // optional; nil disables user-configured rules
+	scope       ScopeResolver          // optional; nil disables scope enforcement
+	// scopeSink is the interceptor as scope enforcement uses it (see scope.go);
+	// nil whenever the interceptor is.
+	scopeSink scopeSink
 }
 
 // New creates a Guard without user-configured intercept rules (used for pentest
 // tasks where the Interceptor is not yet available).
-func New() *Guard { return newGuard(nil) }
+func New() *Guard { return newGuard(nil, nil) }
 
 // NewWithInterceptor creates a Guard with user-configured intercept rules.
-func NewWithInterceptor(ic *intercept.Interceptor) *Guard { return newGuard(ic) }
+func NewWithInterceptor(ic *intercept.Interceptor) *Guard { return newGuard(ic, nil) }
 
-func newGuard(ic *intercept.Interceptor) *Guard {
-	g := &Guard{attrib: map[string]int{}, interceptor: ic}
+// NewWithScope creates a Guard that also enforces each task's authorization
+// scope on the tool calls it inspects. Scope enforcement needs the interceptor,
+// which records its decisions and raises approval requests.
+func NewWithScope(ic *intercept.Interceptor, scope ScopeResolver) *Guard { return newGuard(ic, scope) }
+
+func newGuard(ic *intercept.Interceptor, scope ScopeResolver) *Guard {
+	g := &Guard{attrib: map[string]int{}, interceptor: ic, scope: scope}
+	if ic != nil {
+		g.scopeSink = ic
+	}
 	g.reg = hook.NewRegistry().
 		On(hook.PreToolUse, g.preToolUse).
 		On(hook.PostToolUse, g.postToolUse)
@@ -75,6 +89,11 @@ func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
 		cmd = in.Text
 	}
 	g.record(ev.ToolName, "allow", "", cmd)
+	// Scope runs ahead of the intercept rules: it decides whether a destination
+	// may be approached at all; the rules then decide how the call may proceed.
+	if res := g.applyScope(ctx, ev, cmd); res.Decision == "block" {
+		return res
+	}
 	return g.applyIntercept(ctx, ev)
 }
 
