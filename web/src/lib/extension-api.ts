@@ -67,6 +67,8 @@ export interface ImportResult {
   added: number;
   duplicate: number;
   info: number;
+  packages: number; // SBOM 에서 조회한 패키지 수
+  skipped: number; // SBOM 에서 버전이 없어 건너뛴 수
   preview: { vulnclass: string; name: string; severity: string; summary: string }[];
 }
 
@@ -106,6 +108,46 @@ export interface GuidanceNote {
   body: string;
 }
 
+export interface KevWatch {
+  keywords: string[];
+  checked_at: string;
+  total: number;
+  items: {
+    cve: string;
+    vendor: string;
+    product: string;
+    name: string;
+    added_on: string;
+    ransomware: boolean;
+    keyword: string;
+  }[];
+}
+
+export interface AssetChange {
+  id: number;
+  type: string;
+  label: string;
+  created_at: string;
+  last_seen: string;
+}
+
+export interface AssetChanges {
+  new: AssetChange[];
+  new_total: number;
+  stale: AssetChange[];
+  stale_total: number;
+}
+
+export type WstgStatus = "" | "pass" | "fail" | "na";
+
+export interface WstgItem {
+  id: string;
+  title: string;
+  agent_used: boolean;
+  status: WstgStatus;
+  note: string;
+}
+
 const post = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
 
 export function gateQuery(p: GatePolicy): string {
@@ -129,6 +171,15 @@ export const extensionApi = {
   importScan: (v: { task: string; content: string; dry_run: boolean }) =>
     http<ImportResult>("/extension/import", post(v)),
   cves: () => http<{ items: CveRow[] }>("/extension/cves").then((r) => r.items),
+  checkSbom: (v: { task: string; content: string; dry_run: boolean }) => http<ImportResult>("/extension/sbom", post(v)),
+  kevWatch: () => http<KevWatch>("/extension/kev-watch"),
+  saveKevWatch: (keywords: string[]) =>
+    http<KevWatch>("/extension/kev-watch", { method: "PUT", body: JSON.stringify({ keywords }) }),
+  refreshKevWatch: () => http<KevWatch>("/extension/kev-watch", { method: "POST" }),
+  assetChanges: (days: string) => http<AssetChanges>(`/extension/asset-changes?days=${days}`),
+  wstg: (task: string) => http<{ items: WstgItem[] }>(`/extension/wstg?task=${task}`).then((r) => r.items),
+  saveWstg: (v: { task: string; id: string; status: WstgStatus; note: string }) =>
+    http<{ ok: boolean }>("/extension/wstg", { method: "PUT", body: JSON.stringify(v) }),
   // 빈 목록이면 미해결 취약점에 나온 CVE 전부를 조회한다.
   refreshCves: (cves: string[]) => http<{ items: CveRow[] }>("/extension/cves", post({ cves })).then((r) => r.items),
   standards: (task?: string) => http<Standards>(`/extension/standards${task ? `?task=${task}` : ""}`),

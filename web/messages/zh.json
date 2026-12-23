@@ -367,7 +367,11 @@
       "standards": "标准映射",
       "scan-compare": "扫描对比",
       "guidance": "修复指南",
-      "sla": "修复期限"
+      "sla": "修复期限",
+      "sbom": "SBOM 检查",
+      "kev-watch": "KEV 监控",
+      "asset-changes": "资产变化",
+      "wstg": "WSTG 清单"
     }
   },
   "notFound": {
@@ -3906,7 +3910,11 @@
       "standards": "按 OWASP Top 10 和 ATT&CK 归类",
       "scan-compare": "查看两个任务之间新增或消失的漏洞",
       "guidance": "编写团队的修复方法并显示在看板上",
-      "sla": "按严重程度设定期限并查看逾期项"
+      "sla": "按严重程度设定期限并查看逾期项",
+      "sbom": "查找所用库中的已知漏洞",
+      "kev-watch": "查看所用产品是否正在遭受攻击",
+      "asset-changes": "查看新出现或不再出现的资产",
+      "wstg": "记录每个任务已检查和未检查的项目"
     },
     "severity": {
       "critical": "严重",
@@ -4133,6 +4141,99 @@
       "policy": "按严重程度",
       "empty": "没有未解决的修复项",
       "note": "优先采用修复看板中填写的期限；否则从发现漏洞之日起计算。"
+    },
+    "sbom": {
+      "title": "SBOM 检查",
+      "desc": "在 OSV 中查询 SBOM 文件列出的库，查找已知漏洞。支持 CycloneDX JSON、SPDX 2 JSON 和 package-lock.json。",
+      "task": "登记到任务",
+      "noTask": "不关联任务",
+      "file": "SBOM 文件",
+      "hint": "每次点击查询或登记，都会将软件包名称和版本发送到 OSV（osv.dev）。如含内部软件包名称，请先删除。",
+      "tooLarge": "文件超过 20MB",
+      "found": "已查询 {packages} 个软件包，发现 {added} 条新漏洞。跳过已存在的 {duplicate} 条。{skipped} 个条目因缺少版本或软件包地址未查询。",
+      "done": "已登记 {added} 条漏洞。跳过已存在的 {duplicate} 条。",
+      "severity": "严重程度",
+      "name": "名称",
+      "class": "类型",
+      "more": "另有 {count} 条",
+      "submit": "登记 {count} 条",
+      "openBoard": "打开修复看板",
+      "check": "在 OSV 查询"
+    },
+    "kevWatch": {
+      "title": "KEV 监控",
+      "desc": "填写所用产品，即可查看 CISA 公布的已被实际利用的相关漏洞。",
+      "product": "产品",
+      "placeholder": "例如 Cisco IOS",
+      "add": "添加产品",
+      "remove": "删除 {name}",
+      "refresh": "更新 CISA 列表",
+      "updated": "已更新 CISA 列表",
+      "privacy": "仅在点击更新时下载 CISA 列表。您填写的产品名称不会外传。",
+      "checked": "上次更新 {time}，共 {total} 条。",
+      "addedOn": "收录日期",
+      "vulnerability": "漏洞",
+      "recent": "30 天内",
+      "ransomware": "勒索软件",
+      "notLoaded": "尚未下载 CISA 列表。请点击“更新 CISA 列表”。",
+      "noKeywords": "请添加要监控的产品",
+      "noMatch": "没有与所填产品匹配的条目。请使用产品的英文名称。"
+    },
+    "assetChanges": {
+      "title": "资产变化",
+      "desc": "显示所选时间内新发现的资产，以及期间未再出现的资产。",
+      "period": "时间范围",
+      "days": "最近 {count} 天",
+      "new": "新发现",
+      "stale": "未再出现",
+      "asset": "资产",
+      "found": "发现时间",
+      "lastSeen": "最后出现",
+      "empty": "没有资产",
+      "more": "另有 {count} 个",
+      "note": "“未再出现”并不表示资产已消失，期间未再次扫描的资产也会列在此处。",
+      "type": {
+        "root_domain": "根域名",
+        "subdomain": "子域名",
+        "ip": "IP",
+        "app": "应用",
+        "service": "服务",
+        "endpoint": "端点"
+      }
+    },
+    "wstg": {
+      "title": "WSTG 清单",
+      "desc": "按照 OWASP Web 安全测试指南记录每个任务的检查结果。",
+      "task": "任务",
+      "noTasks": "请先创建任务",
+      "onlyOpen": "仅显示未检查项",
+      "copy": "复制清单",
+      "status": {
+        "open": "未检查",
+        "pass": "无问题",
+        "fail": "有问题",
+        "na": "不适用"
+      },
+      "result": "结果",
+      "note": "备注",
+      "progress": "已记录 {done}/{total} 项。",
+      "agent": "代理已查看",
+      "agentHint": "机器人标记表示代理打开过该项的检查说明，并不表示检查已完成。",
+      "source": "项目名称：OWASP WSTG，CC BY-SA 4.0",
+      "group": {
+        "INFO": "信息收集",
+        "CONF": "配置与部署",
+        "IDNT": "身份管理",
+        "ATHN": "身份验证",
+        "AUTHZ": "授权",
+        "SESS": "会话管理",
+        "INPV": "输入验证",
+        "ERRH": "错误处理",
+        "CRYP": "加密",
+        "BUSL": "业务逻辑",
+        "CLNT": "客户端",
+        "APIT": "API"
+      }
     }
   }
 }

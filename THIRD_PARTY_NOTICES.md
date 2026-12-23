@@ -14,15 +14,20 @@ TypeScript. No source file was copied. ARTEX itself stays under AGPL-3.0.
 | [reNgine](https://github.com/yogeshojha/rengine) (`3d931e9`) | GPL-3.0 | Comparing two scans | `remediation/compare.go` |
 | [PwnDoc](https://github.com/pwndoc/pwndoc) (`3be29ba`) | MIT | A reusable library of vulnerability texts | `server/extension.go` |
 | [DefectDojo](https://github.com/DefectDojo/django-DefectDojo) (`a1d2157`) | BSD-3-Clause | Deadlines per severity and their default days | `server/extension.go` |
+| [OSV](https://github.com/google/osv.dev) (`3e5abe4`) | Apache-2.0 | Checking an SBOM against known vulnerabilities | `sbom/`, `server/extension_watch.go` |
+| [OpenCVE](https://github.com/opencve/opencve) (`a2a41c6`) | BUSL-1.1 | Watching vulnerabilities by product | `server/extension_watch.go` |
+| [ARL-Next](https://github.com/owl234/ARL-Next) (`ec75ac0`) | GPL-3.0 | Watching an asset inventory for changes | `server/extension_watch.go` |
+| [WSTG-Copilot](https://github.com/enesbaldemir/WSTG-Copilot) (`e1551d6`) | MIT | A WSTG checklist per engagement | `server/extension_watch.go` |
 
 The Apache License 2.0 is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
-Only the idea was taken from the six projects from Faraday down; no code or text
+Only the idea was taken from the ten projects from Faraday down; no code or text
 of theirs is in ARTEX, so their licences are named here but not reproduced.
 
 Data shown in the CVE page comes from [EPSS](https://www.first.org/epss/) by
 FIRST.org and the [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
-OWASP Top 10:2025 category names are by the OWASP Foundation (CC BY-SA 4.0).
+Vulnerability data in the SBOM check comes from [OSV](https://osv.dev/).
+OWASP WSTG test names and OWASP Top 10:2025 category names are by the OWASP Foundation (CC BY-SA 4.0).
 © 2026 The MITRE Corporation: ATT&CK technique names and ids are reproduced and
 distributed with the permission of The MITRE Corporation.
 

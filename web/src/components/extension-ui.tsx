@@ -7,6 +7,7 @@ import Link from "next/link";
 import {
   Bug,
   CalendarClock,
+  ClipboardCheck,
   FileUp,
   GitCompareArrows,
   GitPullRequestArrow,
@@ -15,6 +16,9 @@ import {
   LibraryBig,
   ListChecks,
   type LucideIcon,
+  PackageSearch,
+  Radar,
+  Replace,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -105,6 +109,10 @@ const SHORTCUTS = [
   { id: "cve-intel", icon: Bug },
   { id: "standards", icon: Grid3x3 },
   { id: "guidance", icon: LibraryBig },
+  { id: "sbom", icon: PackageSearch },
+  { id: "kev-watch", icon: Radar },
+  { id: "asset-changes", icon: Replace },
+  { id: "wstg", icon: ClipboardCheck },
   { id: "api-tokens", icon: KeyRound },
 ];
 
