@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -45,35 +46,42 @@ type importRequest struct {
 	DryRun  bool   `json:"dry_run"`
 }
 
-// importScan handles POST /api/extension/import. A result ARTEX already holds
-// for the same task (same fix, same name) is skipped, so a file can be sent twice.
+// readImport decodes an upload and resolves its task. It has answered the
+// request when ok is false.
+func (s *Server) readImport(w http.ResponseWriter, r *http.Request) (req importRequest, taskID int64, ok bool) {
+	// JSON escaping can double the size of the file inside the request.
+	r.Body = http.MaxBytesReader(w, r.Body, 2*maxImportBytes+1024)
+	if err := decode(r, &req); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeErr(w, http.StatusRequestEntityTooLarge, errImportSize)
+		} else {
+			writeErr(w, http.StatusBadRequest, authErrBadRequest)
+		}
+		return req, 0, false
+	}
+	if len(req.Content) > maxImportBytes {
+		writeErr(w, http.StatusRequestEntityTooLarge, errImportSize)
+		return req, 0, false
+	}
+	if req.Task != "" {
+		if !isTaskNumber(req.Task) || s.m.ResolveTask(req.Task) == nil {
+			writeErr(w, http.StatusNotFound, errReportTaskNotFound)
+			return req, 0, false
+		}
+		taskID, _ = strconv.ParseInt(req.Task, 10, 64)
+	}
+	return req, taskID, true
+}
+
+// importScan handles POST /api/extension/import.
 func (s *Server) importScan(w http.ResponseWriter, r *http.Request) {
 	pg := s.pg(w)
 	if pg == nil {
 		return
 	}
-	// JSON escaping can double the size of the file inside the request.
-	r.Body = http.MaxBytesReader(w, r.Body, 2*maxImportBytes+1024)
-	var req importRequest
-	if err := decode(r, &req); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			writeErr(w, http.StatusRequestEntityTooLarge, errImportSize)
-			return
-		}
-		writeErr(w, http.StatusBadRequest, authErrBadRequest)
-		return
-	}
-	var taskID int64
-	if req.Task != "" {
-		if !isTaskNumber(req.Task) || s.m.ResolveTask(req.Task) == nil {
-			writeErr(w, http.StatusNotFound, errReportTaskNotFound)
-			return
-		}
-		taskID, _ = strconv.ParseInt(req.Task, 10, 64)
-	}
-	if len(req.Content) > maxImportBytes {
-		writeErr(w, http.StatusRequestEntityTooLarge, errImportSize)
+	req, taskID, ok := s.readImport(w, r)
+	if !ok {
 		return
 	}
 	tool, items, err := scanimport.Parse([]byte(req.Content))
@@ -85,29 +93,51 @@ func (s *Server) importScan(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, errImportFormat)
 		return
 	}
+	res, err := storeImport(pg, req, taskID, tool, items)
+	if err != nil {
+		extStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+type importResult struct {
+	Tool      string            `json:"tool"`
+	Added     int               `json:"added"`
+	Duplicate int               `json:"duplicate"`
+	Info      int               `json:"info"`
+	Preview   []scanimport.Item `json:"preview"`
+	Packages  int               `json:"packages"` // checked, for an SBOM
+	Skipped   int               `json:"skipped"`  // without a version, for an SBOM
+}
+
+// storeImport adds items as findings, or only counts them in a dry run. A
+// result ARTEX already holds for the same task (same fix, same name) is
+// skipped, so a file can be sent twice.
+func storeImport(pg *db.DB, req importRequest, taskID int64, tool string, items []scanimport.Item) (importResult, error) {
+	res := importResult{Tool: tool}
 	scope := req.Task
 	if scope == "" {
 		scope = db.FindingUnassignedTask
 	}
 	existing, err := pg.ListFindingsForExport(db.FindingFilter{TaskID: scope}, nil)
 	if err != nil {
-		extStoreError(w, err)
-		return
+		return res, err
 	}
 	id := func(f *db.DBFinding) string { return remediation.CompareKey(f) + "\x00" + strings.ToLower(f.Name) }
 	seen := map[string]bool{}
 	for _, f := range existing {
 		seen[id(f)] = true
 	}
-	added, duplicate, info := []scanimport.Item{}, 0, 0
+	added := []scanimport.Item{}
 	for _, it := range items {
 		if it.Severity == "" {
-			info++
+			res.Info++
 			continue
 		}
 		f := &db.DBFinding{VulnClass: it.VulnClass, Name: it.Name, Summary: it.Summary, Evidence: it.Evidence}
 		if seen[id(f)] {
-			duplicate++
+			res.Duplicate++
 			continue
 		}
 		seen[id(f)] = true
@@ -118,14 +148,13 @@ func (s *Server) importScan(w http.ResponseWriter, r *http.Request) {
 			}
 			if _, err := pg.AddFinding(taskID, 0, it.VulnClass, it.Name, it.Severity, it.Summary, it.Evidence, "import:"+tool, nil, it.CvssVector, score); err != nil {
 				log.Printf("[extension] import stopped after %d of %d", len(added), len(items))
-				extStoreError(w, err)
-				return
+				return res, err
 			}
 		}
 		added = append(added, it)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tool": tool, "added": len(added), "duplicate": duplicate, "info": info,
-		"preview": added[:min(len(added), 50)]})
+	res.Added, res.Preview = len(added), added[:min(len(added), 50)]
+	return res, nil
 }
 
 // ---- CVE intelligence: EPSS and CISA KEV ----
@@ -140,10 +169,22 @@ var (
 
 var cveIDRe = regexp.MustCompile(`^CVE-\d{4}-\d{4,7}$`)
 
-func fetchFeed(ctx context.Context, target string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+// fetchFeed sends a GET, or a POST when body is given, and decodes the answer.
+func fetchFeed(ctx context.Context, target string, body, out any) error {
+	method, payload := http.MethodGet, io.Reader(nil)
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		method, payload = http.MethodPost, bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, payload)
 	if err != nil {
 		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -154,6 +195,31 @@ func fetchFeed(ctx context.Context, target string, out any) error {
 		return fmt.Errorf("%s: HTTP %d", req.URL.Host, resp.StatusCode)
 	}
 	return json.NewDecoder(io.LimitReader(resp.Body, maxFeedBytes)).Decode(out)
+}
+
+// fetchKEV downloads the whole CISA catalog.
+func fetchKEV(ctx context.Context) ([]db.KEVEntry, error) {
+	var feed struct {
+		Items []struct {
+			CVE        string `json:"cveID"`
+			Vendor     string `json:"vendorProject"`
+			Product    string `json:"product"`
+			Name       string `json:"vulnerabilityName"`
+			Added      string `json:"dateAdded"`
+			Ransomware string `json:"knownRansomwareCampaignUse"`
+		} `json:"vulnerabilities"`
+	}
+	if err := fetchFeed(ctx, kevURL, nil, &feed); err != nil {
+		return nil, err
+	}
+	if len(feed.Items) == 0 { // an empty catalog is a broken feed, not good news
+		return nil, errors.New("KEV catalog is empty")
+	}
+	out := make([]db.KEVEntry, 0, len(feed.Items))
+	for _, k := range feed.Items {
+		out = append(out, db.KEVEntry{CVE: k.CVE, Vendor: k.Vendor, Product: k.Product, Name: k.Name, AddedOn: k.Added, Ransomware: k.Ransomware == "Known"})
+	}
+	return out, nil
 }
 
 // lookupCVEs asks both feeds. Only CVE ids leave the machine, and only to EPSS;
@@ -170,7 +236,7 @@ func lookupCVEs(ctx context.Context, ids []string) ([]db.CVEIntel, error) {
 				EPSS string `json:"epss"`
 			} `json:"data"`
 		}
-		if err := fetchFeed(ctx, epssURL+"?"+url.Values{"cve": {strings.Join(chunk, ",")}}.Encode(), &page); err != nil {
+		if err := fetchFeed(ctx, epssURL+"?"+url.Values{"cve": {strings.Join(chunk, ",")}}.Encode(), nil, &page); err != nil {
 			return nil, err
 		}
 		for _, row := range page.Data {
@@ -179,22 +245,13 @@ func lookupCVEs(ctx context.Context, ids []string) ([]db.CVEIntel, error) {
 			}
 		}
 	}
-	var kev struct {
-		Items []struct {
-			CVE        string `json:"cveID"`
-			Name       string `json:"vulnerabilityName"`
-			Ransomware string `json:"knownRansomwareCampaignUse"`
-		} `json:"vulnerabilities"`
-	}
-	if err := fetchFeed(ctx, kevURL, &kev); err != nil {
+	kev, err := fetchKEV(ctx)
+	if err != nil {
 		return nil, err
 	}
-	if len(kev.Items) == 0 { // an empty catalogue is a broken feed, not good news
-		return nil, errors.New("KEV catalogue is empty")
-	}
-	for _, k := range kev.Items {
+	for _, k := range kev {
 		if c := byID[k.CVE]; c != nil {
-			c.KEV, c.KEVName, c.Ransomware = true, k.Name, k.Ransomware == "Known"
+			c.KEV, c.KEVName, c.Ransomware = true, k.Name, k.Ransomware
 		}
 	}
 	out := make([]db.CVEIntel, 0, len(ids))

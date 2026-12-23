@@ -1463,3 +1463,21 @@ CREATE TABLE IF NOT EXISTS guidance_notes (
     body       TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- CISA KEV 목록 사본. 사용자가 KEV 감시에서 갱신을 누를 때 통째로 교체한다.
+CREATE TABLE IF NOT EXISTS kev_catalog (
+    cve        TEXT PRIMARY KEY,
+    vendor     TEXT NOT NULL,
+    product    TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    added_on   TEXT NOT NULL,
+    ransomware BOOLEAN NOT NULL DEFAULT false
+);
+-- 작업별 WSTG 점검 기록. 행이 없으면 아직 점검하지 않은 항목이다.
+CREATE TABLE IF NOT EXISTS wstg_checks (
+    task_id    BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    test_id    TEXT NOT NULL,
+    status     TEXT NOT NULL CHECK (status IN ('','pass','fail','na')),
+    note       TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (task_id, test_id)
+);

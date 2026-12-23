@@ -367,7 +367,11 @@
       "standards": "표준 매핑",
       "scan-compare": "검사 비교",
       "guidance": "조치 안내집",
-      "sla": "처리 기한"
+      "sla": "처리 기한",
+      "sbom": "SBOM 점검",
+      "kev-watch": "KEV 감시",
+      "asset-changes": "자산 변화",
+      "wstg": "WSTG 점검표"
     }
   },
   "notFound": {
@@ -3906,7 +3910,11 @@
       "standards": "OWASP Top 10과 ATT&CK 기준으로 정리합니다",
       "scan-compare": "두 작업 사이에 새로 생기거나 사라진 취약점을 봅니다",
       "guidance": "우리 팀의 조치 방법을 적어 조치 보드에 표시합니다",
-      "sla": "심각도별 처리 기한과 늦어진 항목을 확인합니다"
+      "sla": "심각도별 처리 기한과 늦어진 항목을 확인합니다",
+      "sbom": "사용 중인 라이브러리에 알려진 취약점이 있는지 찾습니다",
+      "kev-watch": "우리가 쓰는 제품이 실제로 공격받고 있는지 확인합니다",
+      "asset-changes": "새로 나타나거나 더는 보이지 않는 자산을 봅니다",
+      "wstg": "작업마다 점검한 것과 남은 것을 기록합니다"
     },
     "severity": {
       "critical": "심각",
@@ -4133,6 +4141,99 @@
       "policy": "심각도 기준",
       "empty": "미해결 조치 항목이 없습니다",
       "note": "조치 보드에 적은 기한이 우선합니다. 없으면 취약점을 발견한 날부터 계산합니다."
+    },
+    "sbom": {
+      "title": "SBOM 점검",
+      "desc": "SBOM 파일에 적힌 라이브러리를 OSV에서 조회해 알려진 취약점을 찾습니다. CycloneDX JSON, SPDX 2 JSON, package-lock.json 파일을 지원합니다.",
+      "task": "등록할 작업",
+      "noTask": "작업에 연결하지 않음",
+      "file": "SBOM 파일",
+      "hint": "조회와 등록 버튼을 누를 때마다 패키지 이름과 버전을 OSV(osv.dev)로 보냅니다. 사내 전용 패키지 이름이 들어 있다면 먼저 지워 주세요.",
+      "tooLarge": "파일이 20MB를 넘습니다",
+      "found": "패키지 {packages}개를 조회해 새 취약점 {added}건을 찾았습니다. 이미 있는 {duplicate}건은 제외합니다. 버전이나 패키지 주소가 없어 조회하지 못한 항목은 {skipped}개입니다.",
+      "done": "취약점 {added}건을 등록했습니다. 이미 있는 {duplicate}건은 제외했습니다.",
+      "severity": "심각도",
+      "name": "이름",
+      "class": "유형",
+      "more": "외 {count}건",
+      "submit": "{count}건 등록",
+      "openBoard": "조치 보드 열기",
+      "check": "OSV에서 조회"
+    },
+    "kevWatch": {
+      "title": "KEV 감시",
+      "desc": "쓰고 있는 제품을 적어 두면 CISA가 '실제로 악용됨'으로 공개한 취약점 중 해당하는 것을 보여 줍니다.",
+      "product": "제품",
+      "placeholder": "예: Cisco IOS",
+      "add": "제품 추가",
+      "remove": "{name} 삭제",
+      "refresh": "CISA 목록 갱신",
+      "updated": "CISA 목록을 갱신했습니다",
+      "privacy": "갱신 버튼을 누를 때만 CISA 목록을 내려받습니다. 적은 제품 이름은 밖으로 보내지 않습니다.",
+      "checked": "마지막 갱신 {time}, 전체 {total}건.",
+      "addedOn": "등재일",
+      "vulnerability": "취약점",
+      "recent": "30일 이내",
+      "ransomware": "랜섬웨어",
+      "notLoaded": "아직 CISA 목록을 받지 않았습니다. 'CISA 목록 갱신'을 눌러 주세요.",
+      "noKeywords": "감시할 제품을 추가해 주세요",
+      "noMatch": "적은 제품과 일치하는 항목이 없습니다. 제품 이름은 영문으로 적어 주세요."
+    },
+    "assetChanges": {
+      "title": "자산 변화",
+      "desc": "정한 기간에 새로 발견한 자산과 그동안 다시 보이지 않은 자산을 보여 줍니다.",
+      "period": "기간",
+      "days": "최근 {count}일",
+      "new": "새로 발견됨",
+      "stale": "보이지 않음",
+      "asset": "자산",
+      "found": "발견 시각",
+      "lastSeen": "마지막 확인",
+      "empty": "해당하는 자산이 없습니다",
+      "more": "외 {count}개",
+      "note": "‘보이지 않음’은 자산이 사라졌다는 뜻이 아닙니다. 그 기간에 다시 검사하지 않은 자산도 여기에 나옵니다.",
+      "type": {
+        "root_domain": "루트 도메인",
+        "subdomain": "서브도메인",
+        "ip": "IP",
+        "app": "앱",
+        "service": "서비스",
+        "endpoint": "엔드포인트"
+      }
+    },
+    "wstg": {
+      "title": "WSTG 점검표",
+      "desc": "OWASP 웹 보안 테스트 가이드를 기준으로 작업마다 점검 결과를 기록합니다.",
+      "task": "작업",
+      "noTasks": "먼저 작업을 만들어 주세요",
+      "onlyOpen": "남은 항목만 보기",
+      "copy": "점검표 복사",
+      "status": {
+        "open": "미점검",
+        "pass": "문제 없음",
+        "fail": "문제 있음",
+        "na": "해당 없음"
+      },
+      "result": "결과",
+      "note": "메모",
+      "progress": "{total}개 중 {done}개를 기록했습니다.",
+      "agent": "에이전트가 살펴봄",
+      "agentHint": "로봇 표시는 에이전트가 해당 항목의 점검 지침을 열었다는 뜻이며, 점검이 끝났다는 뜻은 아닙니다.",
+      "source": "항목 이름: OWASP WSTG, CC BY-SA 4.0",
+      "group": {
+        "INFO": "정보 수집",
+        "CONF": "설정과 배포",
+        "IDNT": "계정 관리",
+        "ATHN": "인증",
+        "AUTHZ": "권한",
+        "SESS": "세션 관리",
+        "INPV": "입력값 검증",
+        "ERRH": "오류 처리",
+        "CRYP": "암호화",
+        "BUSL": "업무 로직",
+        "CLNT": "클라이언트",
+        "APIT": "API"
+      }
     }
   }
 }

@@ -367,7 +367,11 @@
       "standards": "Standards",
       "scan-compare": "Compare scans",
       "guidance": "Fix library",
-      "sla": "Deadlines"
+      "sla": "Deadlines",
+      "sbom": "SBOM check",
+      "kev-watch": "KEV watch",
+      "asset-changes": "Asset changes",
+      "wstg": "WSTG checklist"
     }
   },
   "notFound": {
@@ -3906,7 +3910,11 @@
       "standards": "Sort findings by OWASP Top 10 and ATT&CK",
       "scan-compare": "See what appeared or disappeared between two tasks",
       "guidance": "Write your team's fixes and show them on the board",
-      "sla": "Set deadlines by severity and see what is late"
+      "sla": "Set deadlines by severity and see what is late",
+      "sbom": "Find known vulnerabilities in the libraries you use",
+      "kev-watch": "See if products you use are being attacked",
+      "asset-changes": "See assets that appeared or are no longer seen",
+      "wstg": "Track what each task has and has not tested"
     },
     "severity": {
       "critical": "Critical",
@@ -4133,6 +4141,99 @@
       "policy": "by severity",
       "empty": "Nothing left to fix",
       "note": "A due date set on the fix board wins. Otherwise the days count from when the finding was recorded."
+    },
+    "sbom": {
+      "title": "SBOM check",
+      "desc": "Look up the libraries in an SBOM file on OSV to find known vulnerabilities. CycloneDX JSON, SPDX 2 JSON and package-lock.json are supported.",
+      "task": "Task",
+      "noTask": "No task",
+      "file": "SBOM file",
+      "hint": "Checking and adding each send package names and versions to OSV (osv.dev). Remove the names of internal packages first if the file has any.",
+      "tooLarge": "The file is larger than 20 MB",
+      "found": "Packages checked: {packages}. New findings: {added}. Already present: {duplicate}. Not checked, for lack of a version or package URL: {skipped}.",
+      "done": "Findings added: {added}. Already present: {duplicate}.",
+      "severity": "Severity",
+      "name": "Name",
+      "class": "Class",
+      "more": "and {count} more",
+      "submit": "Add {count}",
+      "openBoard": "Open the fix board",
+      "check": "Check on OSV"
+    },
+    "kevWatch": {
+      "title": "KEV watch",
+      "desc": "List the products you use to see which of their vulnerabilities CISA reports as exploited.",
+      "product": "Product",
+      "placeholder": "e.g. Cisco IOS",
+      "add": "Add product",
+      "remove": "Remove {name}",
+      "refresh": "Update CISA list",
+      "updated": "CISA list updated",
+      "privacy": "The CISA list is downloaded only when you press update. Your product names are never sent.",
+      "checked": "Last updated {time}, {total} entries.",
+      "addedOn": "Listed on",
+      "vulnerability": "Vulnerability",
+      "recent": "Last 30 days",
+      "ransomware": "Ransomware",
+      "notLoaded": "The CISA list has not been downloaded yet. Press “Update CISA list”.",
+      "noKeywords": "Add a product to watch",
+      "noMatch": "No entry matches your products. Use the product's English name."
+    },
+    "assetChanges": {
+      "title": "Asset changes",
+      "desc": "Assets first found in the chosen period, and those not seen again during it.",
+      "period": "Period",
+      "days": "{count, plural, one {Last day} other {Last # days}}",
+      "new": "New",
+      "stale": "Not seen",
+      "asset": "Asset",
+      "found": "Found",
+      "lastSeen": "Last seen",
+      "empty": "No assets",
+      "more": "and {count} more",
+      "note": "“Not seen” does not mean the asset is gone. Assets that were not scanned again in the period also appear here.",
+      "type": {
+        "root_domain": "Root domain",
+        "subdomain": "Subdomain",
+        "ip": "IP",
+        "app": "App",
+        "service": "Service",
+        "endpoint": "Endpoint"
+      }
+    },
+    "wstg": {
+      "title": "WSTG checklist",
+      "desc": "Record results for each task against the OWASP Web Security Testing Guide.",
+      "task": "Task",
+      "noTasks": "Create a task first",
+      "onlyOpen": "Only what is left",
+      "copy": "Copy checklist",
+      "status": {
+        "open": "Not tested",
+        "pass": "Passed",
+        "fail": "Failed",
+        "na": "Not applicable"
+      },
+      "result": "Result",
+      "note": "Note",
+      "progress": "{done} of {total} recorded.",
+      "agent": "Opened by an agent",
+      "agentHint": "The robot mark means an agent opened the instructions for that test, not that the test is complete.",
+      "source": "Test names: OWASP WSTG, CC BY-SA 4.0",
+      "group": {
+        "INFO": "Information gathering",
+        "CONF": "Configuration and deployment",
+        "IDNT": "Identity management",
+        "ATHN": "Authentication",
+        "AUTHZ": "Authorization",
+        "SESS": "Session management",
+        "INPV": "Input validation",
+        "ERRH": "Error handling",
+        "CRYP": "Cryptography",
+        "BUSL": "Business logic",
+        "CLNT": "Client side",
+        "APIT": "API"
+      }
     }
   }
 }
