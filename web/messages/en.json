@@ -364,6 +364,7 @@
       "workspace": "Workspace",
       "remediation": "Remediation board",
       "ci-gate": "CI gate",
+      "llm-cost": "LLM cost",
       "api-tokens": "API tokens",
       "scan-import": "Import results",
       "cve-intel": "CVE intel",
@@ -420,6 +421,14 @@
       "abandoned": "Abandoned",
       "met": "Met",
       "open": "In progress"
+    },
+    "goalBasis": {
+      "fact": "Met",
+      "not_found": "Nothing found",
+      "refuted": "Evidence refuted",
+      "unsupported": "Weak evidence",
+      "unverified": "Met · unverified",
+      "verified": "Met · verified"
     },
     "intent": {
       "blocked": "Execution error",
@@ -774,7 +783,11 @@
         "hint": "(Final verifiable goals, {count} total · adding or editing notifies the planner and resumes the task)",
         "addPlaceholder": "Add a goal, e.g. “Gain privilege-bypass access to an admin account”",
         "vulnPlaceholder": "Finding type (optional)",
-        "empty": "No goals. Once added, the planner uses them to assign exploration intents and judge whether they're met."
+        "empty": "No goals. Once added, the planner uses them to assign exploration intents and judge whether they're met.",
+        "evidenceFinding": "Finding #{id}",
+        "evidenceFact": "Observed fact",
+        "reason": "Why: {reason}",
+        "unsupportedHint": "This goal was marked met without a recorded finding. Check the result yourself."
       },
       "constraints": {
         "title": "Action constraints",
@@ -3150,6 +3163,29 @@
       "renameFailed": "Rename failed: {msg}",
       "pinFailed": "Pin failed: {msg}",
       "unpinFailed": "Unpin failed: {msg}"
+    },
+    "voice": {
+      "start": "Voice input",
+      "stop": "Stop recording and transcribe",
+      "cancel": "Discard recording",
+      "transcribing": "Transcribing…",
+      "nothingHeard": "No speech was detected. Please try again.",
+      "failed": "Voice input failed: {error}",
+      "denied": "Microphone access is blocked. Allow it in system settings or the browser.",
+      "noMicrophone": "No microphone is connected.",
+      "insecure": "The browser blocks the microphone at this address. Use HTTPS or localhost.",
+      "setup": {
+        "title": "Set up voice input",
+        "desc": "Speech is transcribed only on the computer running ARTEX and is never sent elsewhere.",
+        "engineMissing": "The computer running ARTEX needs whisper-cli. On a Mac, install it from the terminal with this command.",
+        "recheck": "Check again",
+        "modelMissing": "The speech model ({size} MB) has to be downloaded once from Hugging Face.",
+        "download": "Download",
+        "downloading": "Downloading the model",
+        "progress": "{received} MB / {size} MB",
+        "downloadFailed": "Download failed: {error}",
+        "ready": "Ready. Close this window, press the microphone button and speak."
+      }
     }
   },
   "linkTraffic": {
@@ -3973,6 +4009,7 @@
     "shortcut": {
       "remediation": "Groups findings by fix and ranks them by urgency",
       "ci-gate": "Blocks a build when findings exceed your limit",
+      "llm-cost": "Shows LLM cost per task and sets model prices",
       "api-tokens": "Issues read-only tokens for automation",
       "scan-import": "Turn other scanners' result files into findings",
       "cve-intel": "See which CVEs are being exploited",
@@ -4082,13 +4119,15 @@
     },
     "token": {
       "title": "API tokens",
-      "desc": "Lets scripts read results without the admin password. Tokens cannot change settings or run tasks.",
+      "desc": "Lets scripts and other programs read results without the admin password. Tokens cannot change settings or run tasks.",
       "name": "Name",
       "namePlaceholder": "e.g. github-actions",
       "scope": "Access",
       "scopes": {
         "ci": "CI verdict and SARIF",
-        "report": "CI plus reports and fixes"
+        "report": "CI plus reports and fixes",
+        "mcp": "External AI (MCP)",
+        "metrics": "Metrics"
       },
       "expires": "Expires",
       "days": "{count} days",
@@ -4109,7 +4148,18 @@
       "cancel": "Cancel",
       "createdTitle": "Token created",
       "createdDesc": "This is shown only once. Copy it somewhere safe before closing.",
-      "copy": "Copy token"
+      "copy": "Copy token",
+      "connect": {
+        "copy": "Copy",
+        "mcp": {
+          "title": "Read ARTEX results from another AI",
+          "desc": "Issue an “External AI” token and put it in the command below. It can only read tasks, findings and reports. What it reads is sent to that AI service."
+        },
+        "metrics": {
+          "title": "Watch ARTEX with Prometheus",
+          "desc": "Use a “Metrics” token. Only counts of tasks, findings and tokens are exposed, never targets or finding text."
+        }
+      }
     },
     "import": {
       "title": "Import results",
@@ -4303,6 +4353,64 @@
         "CLNT": "Client side",
         "APIT": "API"
       }
+    },
+    "cost": {
+      "title": "LLM cost",
+      "desc": "Enter model prices to cost the tokens used so far. Set a task's limit on its Overview tab.",
+      "total": "Total cost",
+      "tokens": "Total tokens",
+      "over": "Limit reached",
+      "prices": "Model prices (USD per million tokens)",
+      "pricesDesc": "Take these from your provider's price list. Leave a cache field empty to charge the input price.",
+      "model": "Model",
+      "input": "Input",
+      "output": "Output",
+      "cache_read": "Cache read",
+      "cache_write": "Cache write",
+      "save": "Save prices",
+      "saved": "Saved",
+      "noModels": "No LLM use recorded yet",
+      "task": "Task",
+      "tokensCol": "Tokens",
+      "cost": "Cost",
+      "budget": "Limit",
+      "none": "None",
+      "other": "Outside tasks (chats, deleted tasks)",
+      "unpriced": "No price: {models}",
+      "tokensN": "{count} tokens",
+      "empty": "No usage recorded",
+      "note": "Archived tasks are not included. Check your provider's invoice for the amount actually billed."
+    },
+    "budget": {
+      "label": "Usage limit",
+      "desc": "The task pauses when its total use reaches a limit. Calls already under way can push it slightly over. 0 or empty means no limit.",
+      "cost": "{cost} so far",
+      "unpriced": "Some models have no price and are missing from the cost: {models}. The cost limit may not work as intended.",
+      "setPrices": "Enter prices",
+      "exceeded": "The limit has been reached. Raise it to resume the task.",
+      "usd": "Cost limit (USD)",
+      "tokens": "Token limit",
+      "save": "Save limit",
+      "saved": "Saved"
+    },
+    "account": {
+      "title": "Test accounts",
+      "hint": "For targets that need a sign-in",
+      "warn": "During a test the password and one-time codes are sent to the LLM provider and kept in the task's activity log. Register only dedicated test accounts, never a real user's. The OTP secret is not given to the AI.",
+      "empty": "No accounts yet. Two or more accounts with different roles also allow access-control comparisons.",
+      "name": "Name",
+      "namePlaceholder": "e.g. regular user",
+      "username": "User name",
+      "password": "Password",
+      "totp": "OTP secret (optional)",
+      "totpPlaceholder": "Base32 key or otpauth:// address",
+      "loginUrl": "Sign-in address (optional)",
+      "note": "Note (optional)",
+      "add": "Add account",
+      "added": "Account added",
+      "delete": "Delete account {name}",
+      "hasPassword": "Password set",
+      "hasTotp": "OTP set"
     }
   }
 }

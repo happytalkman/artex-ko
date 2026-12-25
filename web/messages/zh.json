@@ -364,6 +364,7 @@
       "workspace": "工作空间",
       "remediation": "修复看板",
       "ci-gate": "CI 门禁",
+      "llm-cost": "LLM 费用",
       "api-tokens": "API 令牌",
       "scan-import": "导入结果",
       "cve-intel": "CVE 情报",
@@ -420,6 +421,14 @@
       "abandoned": "已放弃",
       "met": "已达成",
       "open": "进行中"
+    },
+    "goalBasis": {
+      "fact": "已达成",
+      "not_found": "未发现",
+      "refuted": "证据为误报",
+      "unsupported": "证据不足",
+      "unverified": "已达成 · 未验证",
+      "verified": "已达成 · 已验证"
     },
     "intent": {
       "blocked": "执行出错",
@@ -774,7 +783,11 @@
         "hint": "（最终可核验的目标，共 {count} 条；新增/修改会通知规划者并复活任务）",
         "addPlaceholder": "新增目标，如『拿到管理员账号的越权访问』",
         "vulnPlaceholder": "漏洞类(可选)",
-        "empty": "暂无目标，添加后规划者会据此派发探索意图并判定达成。"
+        "empty": "暂无目标，添加后规划者会据此派发探索意图并判定达成。",
+        "evidenceFinding": "漏洞 #{id}",
+        "evidenceFact": "观察到的事实",
+        "reason": "判定理由：{reason}",
+        "unsupportedHint": "该目标在没有登记漏洞的情况下被标记为达成，请自行核实结果。"
       },
       "constraints": {
         "title": "操作约束",
@@ -3150,6 +3163,29 @@
       "renameFailed": "重命名失败：{msg}",
       "pinFailed": "置顶失败：{msg}",
       "unpinFailed": "取消置顶失败：{msg}"
+    },
+    "voice": {
+      "start": "语音输入",
+      "stop": "停止录音并转写",
+      "cancel": "放弃录音",
+      "transcribing": "正在转写…",
+      "nothingHeard": "未检测到语音,请重试。",
+      "failed": "语音输入失败:{error}",
+      "denied": "没有麦克风权限,请在系统设置或浏览器中允许。",
+      "noMicrophone": "未连接麦克风。",
+      "insecure": "浏览器在此地址禁用麦克风,请使用 HTTPS 或 localhost。",
+      "setup": {
+        "title": "准备语音输入",
+        "desc": "语音仅在运行 ARTEX 的电脑上转写,不会发送到外部。",
+        "engineMissing": "运行 ARTEX 的电脑需要 whisper-cli。在 Mac 上可在终端用以下命令安装。",
+        "recheck": "重新检查",
+        "modelMissing": "语音识别模型({size} MB)只需从 Hugging Face 下载一次。",
+        "download": "下载",
+        "downloading": "正在下载模型",
+        "progress": "{received} MB / {size} MB",
+        "downloadFailed": "下载失败:{error}",
+        "ready": "准备完成。关闭此窗口,按麦克风按钮开始说话。"
+      }
     }
   },
   "linkTraffic": {
@@ -3973,6 +4009,7 @@
     "shortcut": {
       "remediation": "按修复项归并漏洞，并按紧急程度排序",
       "ci-gate": "漏洞超过标准时阻止构建",
+      "llm-cost": "查看各任务的 LLM 费用并设置模型单价",
       "api-tokens": "签发用于自动化的只读令牌",
       "scan-import": "将其他扫描器的结果文件登记为漏洞",
       "cve-intel": "查看哪些 CVE 正在被利用",
@@ -4082,13 +4119,15 @@
     },
     "token": {
       "title": "API 令牌",
-      "desc": "供脚本在不使用管理员密码的情况下读取结果，不能更改设置或运行任务。",
+      "desc": "供脚本或其他程序在没有管理员密码的情况下读取结果。无法更改设置或运行任务。",
       "name": "名称",
       "namePlaceholder": "例如：github-actions",
       "scope": "权限",
       "scopes": {
         "ci": "CI 判定与 SARIF",
-        "report": "CI + 报告与修复列表"
+        "report": "CI + 报告与修复列表",
+        "mcp": "外部 AI 连接（MCP）",
+        "metrics": "运行指标"
       },
       "expires": "到期",
       "days": "{count} 天",
@@ -4109,7 +4148,18 @@
       "cancel": "取消",
       "createdTitle": "令牌已签发",
       "createdDesc": "仅显示一次。关闭前请复制并妥善保存。",
-      "copy": "复制令牌"
+      "copy": "复制令牌",
+      "connect": {
+        "copy": "复制",
+        "mcp": {
+          "title": "在其他 AI 中读取 ARTEX 结果",
+          "desc": "签发“外部 AI 连接”令牌并填入下方命令。只能读取任务、漏洞和报告。读取的内容会发送给该 AI 服务。"
+        },
+        "metrics": {
+          "title": "用 Prometheus 监控",
+          "desc": "请使用“运行指标”令牌。只提供任务、漏洞和 token 用量的数字，不包含目标或漏洞内容。"
+        }
+      }
     },
     "import": {
       "title": "导入结果",
@@ -4303,6 +4353,64 @@
         "CLNT": "客户端",
         "APIT": "API"
       }
+    },
+    "cost": {
+      "title": "LLM 费用",
+      "desc": "填写模型单价后，会按已使用的 token 计算费用。单个任务的上限在任务概览页设置。",
+      "total": "总费用",
+      "tokens": "总 token",
+      "over": "已达上限",
+      "prices": "模型单价（每百万 token 美元）",
+      "pricesDesc": "请参照提供商的价格表填写。缓存栏留空时按输入单价计算。",
+      "model": "模型",
+      "input": "输入",
+      "output": "输出",
+      "cache_read": "缓存读取",
+      "cache_write": "缓存写入",
+      "save": "保存单价",
+      "saved": "已保存",
+      "noModels": "尚无 LLM 使用记录",
+      "task": "任务",
+      "tokensCol": "Token",
+      "cost": "费用",
+      "budget": "上限",
+      "none": "无",
+      "other": "任务之外（对话、已删除的任务）",
+      "unpriced": "无单价：{models}",
+      "tokensN": "{count} token",
+      "empty": "没有使用记录",
+      "note": "不包含已归档的任务。实际金额请以提供商账单为准。"
+    },
+    "budget": {
+      "label": "使用上限",
+      "desc": "累计用量达到上限时任务会暂停。正在进行的调用可能使其略微超出。0 或留空表示不限。",
+      "cost": "目前 {cost}",
+      "unpriced": "部分模型没有单价，未计入费用：{models}。费用上限可能无法正常生效。",
+      "setPrices": "填写单价",
+      "exceeded": "已达到上限。提高上限后才能恢复任务。",
+      "usd": "费用上限（美元）",
+      "tokens": "Token 上限",
+      "save": "保存上限",
+      "saved": "已保存"
+    },
+    "account": {
+      "title": "测试账号",
+      "hint": "用于需要登录的目标",
+      "warn": "测试期间，密码和一次性验证码会发送给 LLM 提供商，并保留在任务记录中。请只登记专用测试账号，不要使用真实用户账号。OTP 密钥不会交给 AI。",
+      "empty": "尚未登记账号。登记两个以上不同权限的账号，还可以对比检查越权问题。",
+      "name": "名称",
+      "namePlaceholder": "例如：普通用户",
+      "username": "用户名",
+      "password": "密码",
+      "totp": "OTP 密钥（可选）",
+      "totpPlaceholder": "Base32 密钥或 otpauth:// 地址",
+      "loginUrl": "登录地址（可选）",
+      "note": "备注（可选）",
+      "add": "添加账号",
+      "added": "已添加账号",
+      "delete": "删除账号 {name}",
+      "hasPassword": "已设密码",
+      "hasTotp": "已设 OTP"
     }
   }
 }

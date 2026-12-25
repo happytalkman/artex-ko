@@ -28,6 +28,7 @@ type Task struct {
 	Goal        string
 	GeneratedAt time.Time
 	Findings    []*db.DBFinding
+	Goals       []db.GoalReview // optional; Markdown and HTML list each goal's result
 }
 
 // NewTask orders the findings the way every export shows them: most severe
@@ -45,6 +46,13 @@ func TaskMarkdown(t Task) string {
 	fmt.Fprintf(&b, "# 침투 테스트 보고서: %s\n\n", nz(t.Title, "이름 없는 작업"))
 	fmt.Fprintf(&b, "- **작업 목표**: %s\n", nz(t.Goal, "(지정되지 않음)"))
 	fmt.Fprintf(&b, "- **생성 시각**: %s\n\n", t.GeneratedAt.Format("2006-01-02 15:04:05"))
+	if goals := goalViews(t.Goals); len(goals) > 0 {
+		b.WriteString("## 목표별 결과\n\n| 목표 | 결과 | 근거 |\n|---|---|---|\n")
+		for _, g := range goals {
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", tableCell(g.Text), g.Result, tableCell(nz(g.Evidence, "-")))
+		}
+		b.WriteString("\n")
+	}
 	// FindingsMarkdown opens with a document title and header of its own; this
 	// document already has them, so only its summary and findings are taken.
 	summary := FindingsMarkdown(t.Findings, t.GeneratedAt)
@@ -53,6 +61,44 @@ func TaskMarkdown(t Task) string {
 		return b.String() + summary
 	}
 	return b.String() + "## 요약" + body
+}
+
+// goalResult words the outcome of a goal. A met goal says what it rests on, so
+// "tested, nothing found" and "closed without a finding" never read as a success.
+var goalResult = map[string]string{
+	db.GoalBasisVerified:    "달성 (검증된 취약점)",
+	db.GoalBasisUnverified:  "달성 (취약점 미검증)",
+	db.GoalBasisFact:        "달성",
+	db.GoalBasisNotFound:    "점검했으나 발견 없음",
+	db.GoalBasisRefuted:     "근거가 오탐으로 판정됨",
+	db.GoalBasisUnsupported: "근거 부족 (등록된 취약점 없음)",
+}
+
+// goalView is one row of the goal results table.
+type goalView struct{ Text, Result, Evidence string }
+
+func goalViews(goals []db.GoalReview) []goalView {
+	out := make([]goalView, 0, len(goals))
+	for _, g := range goals {
+		v := goalView{Text: g.Text, Result: goalResult[g.Basis()], Evidence: strings.TrimSpace(g.EvidenceSummary)}
+		switch g.State {
+		case "met":
+			if g.FindingID > 0 {
+				v.Evidence = fmt.Sprintf("취약점 #%d: %s", g.FindingID, v.Evidence)
+			}
+		case "abandoned":
+			v.Result = "포기"
+		default:
+			v.Result = "미달성"
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// tableCell keeps text inside one Markdown table cell.
+func tableCell(s string) string {
+	return strings.ReplaceAll(strings.Join(strings.Fields(s), " "), "|", "\\|")
 }
 
 // severityOrder is the order the HTML summary table lists severities in.
@@ -101,6 +147,7 @@ type exportFinding struct {
 
 type htmlView struct {
 	Title, Goal, GeneratedAt string
+	Goals                    []goalView
 	Counts                   []countView
 	Total                    int
 	Findings                 []exportFinding
@@ -121,6 +168,7 @@ func HTML(t Task) (string, error) {
 	view := htmlView{
 		Title: nz(t.Title, "이름 없는 작업"), Goal: nz(t.Goal, "(지정되지 않음)"),
 		GeneratedAt: t.GeneratedAt.Format("2006-01-02 15:04:05"), Total: len(t.Findings),
+		Goals: goalViews(t.Goals),
 	}
 	counts := SeverityCounts(t.Findings)
 	for _, s := range severityOrder {
@@ -212,7 +260,17 @@ var taskHTMLTemplate = template.Must(template.New("report").Parse(`<!DOCTYPE htm
     <tr><th>생성 시각</th><td>{{.GeneratedAt}}</td></tr>
   </table>
 </header>
-
+{{if .Goals}}
+<section>
+  <h2>목표별 결과</h2>
+  <table>
+    <thead><tr><th>목표</th><th>결과</th><th>근거</th></tr></thead>
+    <tbody>
+    {{range .Goals}}<tr><td>{{.Text}}</td><td>{{.Result}}</td><td>{{or .Evidence "-"}}</td></tr>
+    {{end}}</tbody>
+  </table>
+</section>
+{{end}}
 <section>
   <h2>요약</h2>
   <table class="summary">

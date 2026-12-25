@@ -1887,6 +1887,20 @@ func (t *Task) NotifyCancelled(intentID int64, summary, reason string) {
 	t.Notify()
 }
 
+// notifyStalled wakes the planner again after a round that left nothing to run.
+func (t *Task) notifyStalled() {
+	t.trigMu.Lock()
+	t.pendingTriggers = append(t.pendingTriggers, agent.TriggerEvent{Kind: agent.TriggerStalled})
+	t.trigMu.Unlock()
+	t.Notify()
+}
+
+func (t *Task) hasTriggers() bool {
+	t.trigMu.Lock()
+	defer t.trigMu.Unlock()
+	return len(t.pendingTriggers) > 0
+}
+
 // drainTriggers returns and clears the trigger events accumulated since the last round.
 func (t *Task) drainTriggers() []agent.TriggerEvent {
 	t.trigMu.Lock()

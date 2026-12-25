@@ -485,7 +485,12 @@ export interface TaskGoal {
   state: string; // GoalState
   origin?: string;
   ts: string;
+  // 달성(met)된 목표에만 있다: 무엇을 근거로 닫혔는지.
+  basis?: GoalBasis;
+  reason?: string;
+  evidence?: { node_id: string; kind: "fact" | "finding"; summary: string; finding_id?: string };
 }
+export type GoalBasis = "verified" | "unverified" | "refuted" | "fact" | "not_found" | "unsupported";
 
 // 约束管理卡片用的操作约束(allow=允许 / deny=禁止)。
 export type ConstraintKind = "allow" | "deny";
@@ -520,6 +525,15 @@ export interface FindingAsset {
 }
 
 export const VERIFICATION_STATUSES = ["verified", "unverified", "false_positive"] as const;
+export interface SpeechStatus {
+  engine: boolean; // whisper-cli 설치 여부
+  model: boolean;
+  downloading: boolean;
+  received: number;
+  size: number;
+  error?: string;
+}
+
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
 export interface Finding {

@@ -79,8 +79,12 @@ func goalsSystem(dataDir string, withScope bool) string {
 	if withScope {
 		sys += goalsScopeTail
 	}
-	return sys + langDirective(resolveOutputLang())
+	return sys + goalsVulnClassTail + langDirective(resolveOutputLang())
 }
+
+// goalsVulnClassTail is code-owned because prove_goal keys its evidence check on
+// vulnclass: a vulnerability goal left unlabelled could be closed on a bare fact.
+const goalsVulnClassTail = "\n\n**vulnclass 必填条件**：目标是「发现/证实某类漏洞」时必须填写 vulnclass（如 SQLi、XSS、IDOR、InfoExposure）——系统据此要求以已登记的漏洞作为达成证据。与漏洞无关的目标才留空。"
 
 // GoalSpec is one decomposed objective.
 type GoalSpec struct {

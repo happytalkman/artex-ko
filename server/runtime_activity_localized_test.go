@@ -21,6 +21,7 @@ func TestRuntimeActivitySummariesLocalized(t *testing.T) {
 		"goal_breakdown_r0":  goalBreakdownRound0Summary,
 		"queued_no_llm":      queuedNoLLMSummary,
 		"queued_fifo":        queuedFIFOSummary,
+		"plan_stalled":       fmt.Sprintf(planStalledSummaryFmt, 3, 10),
 	}
 	for label, msg := range plain {
 		assertKoreanError(t, label, msg)
@@ -30,6 +31,7 @@ func TestRuntimeActivitySummariesLocalized(t *testing.T) {
 	// 반영되는지 확인한다.
 	fmtCases := map[string]string{
 		"planner_round":       plannerRoundSummaryFmt,
+		"plan_stalled":        planStalledSummaryFmt,
 		"timeout_final_round": timeoutFinalRoundSummaryFmt,
 		"queued_conc_limit":   queuedConcurrencyLimitSummaryFmt,
 	}

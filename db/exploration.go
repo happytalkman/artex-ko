@@ -274,7 +274,7 @@ func (s *ExplorationStore) SetNodeState(id int64, state string) error {
 // re-run (예약 재실행) has something to judge again. Returns how many goals were
 // reopened. content_version bumps for the same reason as SetNodeState.
 func (s *ExplorationStore) ReopenMetGoals() (int64, error) {
-	res, err := s.db.Exec(`UPDATE exploration_nodes SET state='open', blocked_reason=NULL, content_version=content_version+1
+	res, err := s.db.Exec(`UPDATE exploration_nodes SET state='open', payload=payload-'proof', blocked_reason=NULL, content_version=content_version+1
 WHERE exploration_id=$1 AND kind='goal' AND state='met'`, s.expID)
 	if err != nil {
 		return 0, err
@@ -282,8 +282,10 @@ WHERE exploration_id=$1 AND kind='goal' AND state='met'`, s.expID)
 	return res.RowsAffected()
 }
 
-// UpdateGoalPayload rewrites a goal node's payload text (and optional vulnclass);
-// scoped to kind='goal' so it can never mutate an intent/fact by id. Returns an
+// UpdateGoalPayload rewrites a goal node's payload text (and optional vulnclass).
+// A met goal whose text or class actually changes goes back to open: the evidence
+// that closed it was judged against the old wording. Saving it unchanged keeps the
+// judgement. Scoped to kind='goal' so it can never mutate an intent/fact by id. Returns an
 // error if no such goal exists in this exploration.
 func (s *ExplorationStore) UpdateGoalPayload(id int64, text, vulnclass string) error {
 	payload := map[string]any{"text": text}
@@ -291,7 +293,10 @@ func (s *ExplorationStore) UpdateGoalPayload(id int64, text, vulnclass string) e
 		payload["vulnclass"] = vulnclass
 	}
 	raw, _ := json.Marshal(payload)
-	res, err := s.db.Exec(`UPDATE exploration_nodes SET payload=$1 WHERE id=$2 AND exploration_id=$3 AND kind='goal'`, string(raw), id, s.expID)
+	res, err := s.db.Exec(`UPDATE exploration_nodes SET content_version=content_version+1,
+state=CASE WHEN state='met' AND payload-'proof'<>$1::jsonb THEN 'open' ELSE state END,
+payload=CASE WHEN payload-'proof'=$1::jsonb THEN payload ELSE $1::jsonb END
+WHERE id=$2 AND exploration_id=$3 AND kind='goal'`, string(raw), id, s.expID)
 	if err != nil {
 		return err
 	}

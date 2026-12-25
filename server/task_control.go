@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -154,6 +155,13 @@ func (s *Server) applyTaskControlWithCause(t *Task, action string, pauseCause er
 		out.Paused, out.Status = true, "paused"
 		go s.reconcileConcurrency()
 	case "resume":
+		over, err := s.overBudget(t.ID)
+		if err != nil {
+			return out, err
+		}
+		if over {
+			return out, errors.New(errBudgetExceeded)
+		}
 		queued, err := s.admitPausedTask(t)
 		if err != nil {
 			return out, err

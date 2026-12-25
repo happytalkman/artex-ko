@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import Link from "next/link";
+
 import {
   ActivityIcon,
   AlertTriangleIcon,
@@ -45,6 +47,8 @@ import type {
 } from "@/lib/types";
 
 import { ScopeChecker, ScopeWindowEditor } from "../_components/scope-tools";
+import { TaskBudgetEditor } from "../_components/task-budget";
+import { TestAccounts } from "../_components/test-accounts";
 
 // token 수를 간결하게 표기한다(12345 → 12.3k, 2000000 → 2M).
 function fmtTokens(n: number): string {
@@ -66,6 +70,35 @@ function scopeValue(row: TaskScopeRow, companyFallback: (id: number | string) =>
   if (row.net) return row.net;
   if (row.company_id) return row.company_name?.trim() ? row.company_name : companyFallback(row.company_id);
   return "—";
+}
+
+// 달성된 목표가 무엇을 근거로 닫혔는지 보여 준다.
+function GoalEvidence({ goal }: { goal: TaskGoal }) {
+  const t = useTranslations("taskDetail.overviewTab.goals");
+  const { evidence, reason, basis } = goal;
+  if (!basis) return null;
+  return (
+    <div className="mt-0.5 flex flex-col gap-0.5 text-muted-foreground text-xs">
+      {evidence && (
+        <span>
+          {evidence.finding_id ? (
+            <Link
+              href={`/function/findings/detail?id=${evidence.finding_id}`}
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              {t("evidenceFinding", { id: evidence.finding_id })}
+            </Link>
+          ) : (
+            t("evidenceFact")
+          )}
+          {": "}
+          {evidence.summary}
+        </span>
+      )}
+      {reason && <span>{t("reason", { reason })}</span>}
+      {basis === "unsupported" && <span className="text-amber-700 dark:text-amber-400">{t("unsupportedHint")}</span>}
+    </div>
+  );
 }
 
 function StatCard({
@@ -572,14 +605,27 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                     </Button>
                   </div>
                 ) : (
-                  <div key={g.id} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
-                    <StatusBadge domain="goal" value={g.state} />
-                    <span className="min-w-0 flex-1 break-words">{g.text}</span>
-                    {g.vulnclass && (
-                      <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-xs">
-                        {g.vulnclass}
-                      </span>
+                  <div
+                    key={g.id}
+                    className="flex flex-wrap items-start gap-2 rounded-md border px-2.5 py-1.5 text-sm sm:flex-nowrap"
+                  >
+                    {g.basis ? (
+                      <StatusBadge domain="goalBasis" value={g.basis} />
+                    ) : (
+                      <StatusBadge domain="goal" value={g.state} />
                     )}
+                    {/* 좁은 화면에서는 글을 다음 줄 전체 너비로 내린다. */}
+                    <div className="order-last min-w-0 basis-full break-words sm:order-none sm:flex-1 sm:basis-0">
+                      {g.text}
+                      <GoalEvidence goal={g} />
+                    </div>
+                    <span className="ml-auto shrink-0">
+                      {g.vulnclass && (
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
+                          {g.vulnclass}
+                        </span>
+                      )}
+                    </span>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -836,8 +882,10 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           ) : (
             <p className="text-muted-foreground text-sm">{t("tokens.empty")}</p>
           )}
+          <TaskBudgetEditor key={taskId} taskId={taskId} />
         </CardContent>
       </Card>
+      <TestAccounts key={taskId} taskId={taskId} />
       {/* 테스트 범위: 커버리지 분모 + 허가 경계. 직접 추가·삭제할 수 있다. */}
       <Card>
         <CardHeader>

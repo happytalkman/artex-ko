@@ -364,6 +364,7 @@
       "workspace": "작업 공간",
       "remediation": "조치 보드",
       "ci-gate": "CI 게이트",
+      "llm-cost": "LLM 비용",
       "api-tokens": "API 토큰",
       "scan-import": "결과 가져오기",
       "cve-intel": "CVE 정보",
@@ -420,6 +421,14 @@
       "abandoned": "포기",
       "met": "달성",
       "open": "진행 중"
+    },
+    "goalBasis": {
+      "fact": "달성",
+      "not_found": "발견 없음",
+      "refuted": "근거 오탐",
+      "unsupported": "근거 부족",
+      "unverified": "달성 · 미검증",
+      "verified": "달성 · 검증됨"
     },
     "intent": {
       "blocked": "실행 오류",
@@ -774,7 +783,11 @@
         "hint": "(최종 검증 가능한 목표, 총 {count}개 · 추가·수정 시 플래너에 알리고 작업을 재개합니다)",
         "addPlaceholder": "목표 추가, 예: 『관리자 계정의 권한 우회 접근 확보』",
         "vulnPlaceholder": "취약점 유형(선택)",
-        "empty": "목표가 없습니다. 추가하면 플래너가 이를 바탕으로 탐색 의도를 배정하고 달성 여부를 판정합니다."
+        "empty": "목표가 없습니다. 추가하면 플래너가 이를 바탕으로 탐색 의도를 배정하고 달성 여부를 판정합니다.",
+        "evidenceFinding": "취약점 #{id}",
+        "evidenceFact": "확인한 사실",
+        "reason": "판정 이유: {reason}",
+        "unsupportedHint": "등록된 취약점 없이 달성으로 처리된 목표입니다. 결과를 직접 확인하세요."
       },
       "constraints": {
         "title": "동작 제약",
@@ -3150,6 +3163,29 @@
       "renameFailed": "이름 변경 실패: {msg}",
       "pinFailed": "고정 실패: {msg}",
       "unpinFailed": "고정 해제 실패: {msg}"
+    },
+    "voice": {
+      "start": "음성으로 입력",
+      "stop": "녹음을 마치고 글자로 바꾸기",
+      "cancel": "녹음 취소",
+      "transcribing": "글자로 바꾸는 중…",
+      "nothingHeard": "말소리를 찾지 못했습니다. 다시 말씀해 주세요.",
+      "failed": "음성 입력 실패: {error}",
+      "denied": "마이크 권한이 없습니다. 시스템 설정이나 브라우저에서 마이크를 허용해 주세요.",
+      "noMicrophone": "연결된 마이크가 없습니다.",
+      "insecure": "이 주소에서는 브라우저가 마이크를 막습니다. HTTPS 나 localhost 로 접속해 주세요.",
+      "setup": {
+        "title": "음성 입력 준비",
+        "desc": "음성은 ARTEX 가 실행 중인 컴퓨터 안에서만 글자로 바뀌고 외부로 전송되지 않습니다.",
+        "engineMissing": "ARTEX 가 실행 중인 컴퓨터에 whisper-cli 가 필요합니다. 맥에서는 터미널에서 아래 명령으로 설치합니다.",
+        "recheck": "다시 확인",
+        "modelMissing": "음성 인식 모델({size}MB)을 Hugging Face 에서 한 번만 내려받으면 됩니다.",
+        "download": "내려받기",
+        "downloading": "모델 내려받는 중",
+        "progress": "{received}MB / {size}MB",
+        "downloadFailed": "내려받지 못했습니다: {error}",
+        "ready": "준비가 끝났습니다. 창을 닫고 마이크 버튼을 눌러 말씀하세요."
+      }
     }
   },
   "linkTraffic": {
@@ -3973,6 +4009,7 @@
     "shortcut": {
       "remediation": "취약점을 조치 단위로 묶어 급한 순서대로 관리합니다",
       "ci-gate": "기준을 넘는 취약점이 있으면 빌드를 막습니다",
+      "llm-cost": "작업별 LLM 비용을 보고 모델 단가를 정합니다",
       "api-tokens": "자동화에 쓰는 읽기 전용 토큰을 발급합니다",
       "scan-import": "다른 스캐너의 결과 파일을 취약점으로 등록합니다",
       "cve-intel": "실제로 악용되고 있는 CVE인지 확인합니다",
@@ -4082,13 +4119,15 @@
     },
     "token": {
       "title": "API 토큰",
-      "desc": "관리자 비밀번호 없이 스크립트에서 결과를 읽을 때 씁니다. 설정을 바꾸거나 작업을 실행할 수는 없습니다.",
+      "desc": "관리자 비밀번호 없이 스크립트나 다른 프로그램에서 결과를 읽을 때 씁니다. 설정을 바꾸거나 작업을 실행할 수는 없습니다.",
       "name": "이름",
       "namePlaceholder": "예: github-actions",
       "scope": "권한",
       "scopes": {
         "ci": "CI 판정·SARIF",
-        "report": "CI + 보고서·조치 목록"
+        "report": "CI + 보고서·조치 목록",
+        "mcp": "외부 AI 연결(MCP)",
+        "metrics": "운영 지표"
       },
       "expires": "만료",
       "days": "{count}일",
@@ -4109,7 +4148,18 @@
       "cancel": "취소",
       "createdTitle": "토큰을 발급했습니다",
       "createdDesc": "지금만 볼 수 있습니다. 창을 닫기 전에 복사해 안전한 곳에 보관하세요.",
-      "copy": "토큰 복사"
+      "copy": "토큰 복사",
+      "connect": {
+        "copy": "복사",
+        "mcp": {
+          "title": "다른 AI에서 ARTEX 결과 읽기",
+          "desc": "‘외부 AI 연결’ 토큰을 발급해 아래 자리에 넣으세요. 작업·취약점·보고서를 읽을 수만 있습니다. 읽은 내용은 그 AI 서비스로 전달됩니다."
+        },
+        "metrics": {
+          "title": "Prometheus로 상태 지켜보기",
+          "desc": "‘운영 지표’ 토큰을 넣으세요. 작업·취약점·토큰 사용량의 숫자만 나가고 대상이나 취약점 내용은 나가지 않습니다."
+        }
+      }
     },
     "import": {
       "title": "결과 가져오기",
@@ -4303,6 +4353,64 @@
         "CLNT": "클라이언트",
         "APIT": "API"
       }
+    },
+    "cost": {
+      "title": "LLM 비용",
+      "desc": "모델 단가를 적으면 지금까지 쓴 토큰으로 비용을 계산합니다. 작업별 한도는 작업의 개요 탭에서 정합니다.",
+      "total": "전체 비용",
+      "tokens": "전체 토큰",
+      "over": "한도 도달",
+      "prices": "모델 단가 (100만 토큰당 달러)",
+      "pricesDesc": "요금은 제공자의 가격표를 보고 적어 주세요. 캐시 칸을 비우면 입력 단가로 계산합니다.",
+      "model": "모델",
+      "input": "입력",
+      "output": "출력",
+      "cache_read": "캐시 읽기",
+      "cache_write": "캐시 쓰기",
+      "save": "단가 저장",
+      "saved": "저장했습니다",
+      "noModels": "아직 LLM을 사용한 기록이 없습니다",
+      "task": "작업",
+      "tokensCol": "토큰",
+      "cost": "비용",
+      "budget": "한도",
+      "none": "없음",
+      "other": "작업 외 (대화·삭제된 작업)",
+      "unpriced": "단가 없음: {models}",
+      "tokensN": "{count} 토큰",
+      "empty": "사용 기록이 없습니다",
+      "note": "보관한 작업은 빠집니다. 실제 청구액은 제공자의 청구서를 기준으로 확인하세요."
+    },
+    "budget": {
+      "label": "사용 한도",
+      "desc": "누적 사용량이 한도에 닿으면 작업을 일시정지합니다. 진행 중이던 호출 때문에 조금 넘을 수 있습니다. 0이나 빈 칸은 한도 없음입니다.",
+      "cost": "지금까지 {cost}",
+      "unpriced": "단가가 없어 비용에 빠진 모델이 있습니다: {models}. 비용 한도가 제대로 작동하지 않을 수 있습니다.",
+      "setPrices": "단가 입력",
+      "exceeded": "한도에 도달했습니다. 한도를 올려야 작업을 재개할 수 있습니다.",
+      "usd": "비용 한도 (달러)",
+      "tokens": "토큰 한도",
+      "save": "한도 저장",
+      "saved": "저장했습니다"
+    },
+    "account": {
+      "title": "시험 계정",
+      "hint": "로그인이 필요한 대상을 점검할 때 씁니다",
+      "warn": "비밀번호와 일회용 코드는 점검 중 LLM 제공자에게 전달되고 작업 기록에도 남습니다. 실제 사용자 계정이 아닌 시험 전용 계정만 등록하세요. OTP 비밀키는 AI에 전달하지 않습니다.",
+      "empty": "등록한 계정이 없습니다. 권한이 다른 계정을 두 개 이상 넣으면 권한 우회도 비교해 점검할 수 있습니다.",
+      "name": "이름",
+      "namePlaceholder": "예: 일반 사용자",
+      "username": "아이디",
+      "password": "비밀번호",
+      "totp": "OTP 비밀키 (선택)",
+      "totpPlaceholder": "Base32 키 또는 otpauth:// 주소",
+      "loginUrl": "로그인 주소 (선택)",
+      "note": "메모 (선택)",
+      "add": "계정 추가",
+      "added": "계정을 추가했습니다",
+      "delete": "{name} 계정 삭제",
+      "hasPassword": "비밀번호 등록됨",
+      "hasTotp": "OTP 등록됨"
     }
   }
 }

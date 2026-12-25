@@ -148,6 +148,54 @@ export interface WstgItem {
   note: string;
 }
 
+// 100만 토큰당 달러. 캐시 단가가 없으면 입력 단가로 계산한다.
+export interface ModelPrice {
+  input: number;
+  output: number;
+  cache_read?: number;
+  cache_write?: number;
+}
+
+export interface TaskBudget {
+  usd: number;
+  tokens: number;
+}
+
+export interface TaskCost {
+  task_id: string;
+  tokens: number;
+  cost_usd: number;
+  unpriced: string[];
+  models: {
+    model: string;
+    calls: number;
+    input_tokens: number;
+    output_tokens: number;
+    cost_usd: number;
+    priced: boolean;
+  }[];
+  budget: TaskBudget;
+  exceeded: boolean;
+}
+
+export interface LlmCost {
+  prices: Record<string, ModelPrice>;
+  items: (TaskCost & { name: string; status: string })[];
+}
+
+export interface TestAccount {
+  id: number;
+  name: string;
+  username: string;
+  login_url: string;
+  note: string;
+  has_password: boolean;
+  has_totp: boolean;
+}
+
+export const formatUsd = (v: number) =>
+  v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: v < 1 ? 4 : 2 });
+
 const post = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
 
 export function gateQuery(p: GatePolicy): string {
@@ -184,6 +232,19 @@ export const extensionApi = {
   refreshCves: (cves: string[]) => http<{ items: CveRow[] }>("/extension/cves", post({ cves })).then((r) => r.items),
   standards: (task?: string) => http<Standards>(`/extension/standards${task ? `?task=${task}` : ""}`),
   compare: (base: string, head: string) => http<Comparison>(`/extension/compare?base=${base}&head=${head}`),
+  llmCost: () => http<LlmCost>("/llm/cost"),
+  savePrices: (v: Record<string, ModelPrice>) =>
+    http<LlmCost>("/llm/prices", { method: "PUT", body: JSON.stringify(v) }),
+  taskCost: (task: string) => http<TaskCost>(`/tasks/${task}/cost`),
+  saveBudget: (task: string, v: TaskBudget) =>
+    http<TaskCost>(`/tasks/${task}/budget`, { method: "PUT", body: JSON.stringify(v) }),
+  testAccounts: (task: string) => http<{ items: TestAccount[] }>(`/tasks/${task}/test-accounts`).then((r) => r.items),
+  addTestAccount: (
+    task: string,
+    v: Pick<TestAccount, "name" | "username" | "login_url" | "note"> & { password: string; totp: string },
+  ) => http<TestAccount>(`/tasks/${task}/test-accounts`, post(v)),
+  deleteTestAccount: (task: string, id: number) =>
+    http<{ ok: boolean }>(`/tasks/${task}/test-accounts/${id}`, { method: "DELETE" }),
   sla: () => http<SlaDays>("/extension/sla"),
   saveSla: (v: SlaDays) => http<SlaDays>("/extension/sla", { method: "PUT", body: JSON.stringify(v) }),
   guidance: () => http<{ items: GuidanceNote[] }>("/extension/guidance").then((r) => r.items),

@@ -6,7 +6,7 @@ TypeScript. No source file was copied. ARTEX itself stays under AGPL-3.0.
 | Project | License | What ARTEX takes from it | Where |
 | --- | --- | --- | --- |
 | [RedAmon](https://github.com/samugit83/redamon) (`c0dc5f8`) | MIT | CypherFix risk model and grouping by fix | `remediation/model.go` |
-| [Strix](https://github.com/usestrix/strix) (`cd443ce`) | Apache-2.0 | Failing a CI build on findings | `remediation/gate.go` |
+| [Strix](https://github.com/usestrix/strix) (`cd443ce`) | Apache-2.0 | Failing a CI build on findings; a spending limit per run | `remediation/gate.go`, `db/llm_cost.go` |
 | [PentAGI](https://github.com/vxcontrol/pentagi) (`bfe9bf1`) | MIT | Named, expiring, revocable API tokens | `server/api_tokens.go` |
 | [Faraday](https://github.com/infobyte/faraday) (`4ce6d41`) | GPL-3.0 | Collecting other scanners' reports in one place | `scanimport/` |
 | [Dependency-Track](https://github.com/DependencyTrack/dependency-track) (`f1f870c`) | Apache-2.0 | Ranking CVEs with EPSS and CISA KEV | `server/extension.go` |
@@ -18,16 +18,22 @@ TypeScript. No source file was copied. ARTEX itself stays under AGPL-3.0.
 | [OpenCVE](https://github.com/opencve/opencve) (`a2a41c6`) | BUSL-1.1 | Watching vulnerabilities by product | `server/extension_watch.go` |
 | [ARL-Next](https://github.com/owl234/ARL-Next) (`ec75ac0`) | GPL-3.0 | Watching an asset inventory for changes | `server/extension_watch.go` |
 | [WSTG-Copilot](https://github.com/enesbaldemir/WSTG-Copilot) (`e1551d6`) | MIT | A WSTG checklist per engagement | `server/extension_watch.go` |
+| [Shannon](https://github.com/KeygraphHQ/shannon) (`3bee258`) | AGPL-3.0 | Signing in with a test account and one-time codes | `agent/test_accounts.go`, `totp/` |
+| [HexStrike AI](https://github.com/0x4m4/hexstrike-ai) (`d689933`) | MIT | Offering a security platform over MCP | `server/mcp_server.go` |
 
 The Apache License 2.0 is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
-Only the idea was taken from the ten projects from Faraday down; no code or text
+Only the idea was taken from the twelve projects from Faraday down; no code or text
 of theirs is in ARTEX, so their licences are named here but not reproduced.
 
 Data shown in the CVE page comes from [EPSS](https://www.first.org/epss/) by
 FIRST.org and the [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
 Vulnerability data in the SBOM check comes from [OSV](https://osv.dev/).
 OWASP WSTG test names and OWASP Top 10:2025 category names are by the OWASP Foundation (CC BY-SA 4.0).
+
+Voice input runs the separately installed [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+command line tool (MIT). On request it downloads a converted OpenAI Whisper model and
+the Silero voice activity detector, both under MIT, from Hugging Face; neither ships with ARTEX.
 © 2026 The MITRE Corporation: ATT&CK technique names and ids are reproduced and
 distributed with the permission of The MITRE Corporation.
 

@@ -125,7 +125,11 @@ func (s *Server) taskReportInput(t *Task) (report.Task, error) {
 	if strings.TrimSpace(title) == "" {
 		title = t.Description
 	}
-	return report.NewTask(title, t.Goal, findings, time.Now()), nil
+	task := report.NewTask(title, t.Goal, findings, time.Now())
+	if task.Goals, err = t.Store.GoalReviews(); err != nil {
+		return report.Task{}, err
+	}
+	return task, nil
 }
 
 // taskSigma renders every web finding of the task as a Sigma rule, in one YAML

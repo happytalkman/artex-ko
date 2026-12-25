@@ -5,6 +5,14 @@ package server
 // from the Korean source + translations; do not edit by hand. "ko" is the key
 // itself and is not stored. See errmsg_i18n.go (trMsg) for lookup.
 var errCatalog = map[string]map[string]string{
+	"한도는 0 이상의 숫자여야 합니다":                                                     {"en": "The limit must be a number of 0 or more", "zh": "上限必须是不小于 0 的数字", "es": "El límite debe ser un número mayor o igual que 0"},
+	"LLM 사용 한도에 도달한 작업입니다. 한도를 올리거나 없앤 뒤 재개하세요":                              {"en": "This task has reached its LLM budget. Raise or remove the limit, then resume", "zh": "该任务已达到 LLM 使用上限。请提高或取消上限后再恢复", "es": "La tarea alcanzó su límite de uso de LLM. Súbalo o quítelo antes de reanudarla"},
+	"단가는 0~10000 사이의 숫자여야 합니다 (100만 토큰당 달러)":                                 {"en": "Prices must be 0 to 10000 (USD per million tokens)", "zh": "单价必须为 0 到 10000（每百万 token 美元）", "es": "Los precios deben ser de 0 a 10000 (USD por millón de tokens)"},
+	"계정 이름(80자)과 아이디(200자)를 입력하고, 로그인 주소는 http(s) 주소로 적어 주세요":                {"en": "Enter an account name (80 characters) and user name (200); the sign-in address must be an http(s) URL", "zh": "请填写账号名称（80 字符）和用户名（200），登录地址须为 http(s) 网址", "es": "Introduzca un nombre de cuenta (80 caracteres) y un usuario (200); la dirección de acceso debe ser http(s)"},
+	"OTP 비밀키 형식이 올바르지 않습니다 (Base32 키 또는 otpauth://totp 주소)":                  {"en": "Invalid OTP secret (a Base32 key or an otpauth://totp address)", "zh": "OTP 密钥格式无效（Base32 密钥或 otpauth://totp 地址）", "es": "Clave OTP no válida (clave Base32 o dirección otpauth://totp)"},
+	"같은 이름의 계정이 이미 있습니다":                                                     {"en": "An account with this name already exists", "zh": "已存在同名账号", "es": "Ya existe una cuenta con este nombre"},
+	"작업마다 계정은 20개까지 등록할 수 있습니다":                                              {"en": "A task can have up to 20 accounts", "zh": "每个任务最多可登记 20 个账号", "es": "Cada tarea admite hasta 20 cuentas"},
+	"시험 계정을 찾을 수 없습니다":                                                       {"en": "The test account was not found", "zh": "未找到测试账号", "es": "No se encontró la cuenta de prueba"},
 	"지원하지 않는 파일입니다. CycloneDX JSON, SPDX JSON, package-lock.json 파일을 올려 주세요": {"en": "Unsupported file. Upload a CycloneDX JSON, SPDX JSON or package-lock.json file", "zh": "不支持的文件。请上传 CycloneDX JSON、SPDX JSON 或 package-lock.json 文件", "es": "Archivo no compatible. Suba un archivo CycloneDX JSON, SPDX JSON o package-lock.json"},
 	"패키지나 취약점이 너무 많습니다 (패키지 최대 5000개, 취약점 최대 2000종)":                         {"en": "Too many packages or vulnerabilities (max 5000 packages, 2000 distinct vulnerabilities)", "zh": "软件包或漏洞过多（最多 5000 个软件包、2000 种漏洞）", "es": "Demasiados paquetes o vulnerabilidades (máx. 5000 paquetes y 2000 vulnerabilidades distintas)"},
 	"OSV 에서 정보를 가져오지 못했습니다":                                                  {"en": "Could not fetch data from OSV", "zh": "无法从 OSV 获取数据", "es": "No se pudieron obtener datos de OSV"},

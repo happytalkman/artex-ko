@@ -1497,3 +1497,20 @@ CREATE TABLE IF NOT EXISTS wstg_checks (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (task_id, test_id)
 );
+-- 작업별 LLM 사용 한도(0=없음). 넘으면 스케줄러가 작업을 일시정지한다(server/llm_cost.go).
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS budget_usd DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS budget_tokens BIGINT NOT NULL DEFAULT 0;
+-- 로그인이 필요한 대상을 점검할 때 쓰는 시험 계정. password 와 totp 는 llm_profiles.api_key 와
+-- 같이 평문으로 두며, API 응답에는 등록 여부만 싣는다. 에이전트에는 totp 원문을 주지 않는다.
+CREATE TABLE IF NOT EXISTS task_test_accounts (
+    id         BIGSERIAL PRIMARY KEY,
+    task_id    BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    username   TEXT NOT NULL,
+    password   TEXT NOT NULL DEFAULT '',
+    totp       TEXT NOT NULL DEFAULT '',
+    login_url  TEXT NOT NULL DEFAULT '',
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (task_id, name)
+);

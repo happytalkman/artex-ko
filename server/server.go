@@ -28,6 +28,7 @@ import (
 	"github.com/Autumn-27/artex/llmrec"
 	"github.com/Autumn-27/artex/notify"
 	"github.com/Autumn-27/artex/report"
+	"github.com/Autumn-27/artex/speech"
 	"github.com/Autumn-27/artex/traffic"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
@@ -113,6 +114,7 @@ type Server struct {
 	engine *Engine
 	ctx    context.Context
 
+	speech   *speech.Service
 	skillDir string // root directory for skill subdirectories
 	jwtKey   []byte // HS256 signing key loaded from / generated into dataDir/jwt.key
 
@@ -230,7 +232,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 	if err != nil {
 		log.Fatalf("[auth] JWT key: %v", err)
 	}
-	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, skillDir: skillDir, jwtKey: key, chatBusy: map[string]bool{},
+	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, speech: speech.New(filepath.Join(m.dir, "speech")), skillDir: skillDir, jwtKey: key, chatBusy: map[string]bool{},
 		chatCancel: map[string]context.CancelCauseFunc{}, triggerQ: map[string][]triggeredRun{},
 		triggerActive: map[string]int{}, triggerCfg: map[string]triggerBehavior{},
 		profChatAgents: map[int64]*agent.ChatAgent{},
@@ -852,6 +854,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-exclude", s.updateTaskScopeExclude)
 	mux.HandleFunc("PUT /api/tasks/{id}/scope-window", s.updateTaskScopeWindow)
 	mux.HandleFunc("POST /api/tasks/{id}/scope-check", s.checkTaskScope)
+	mux.HandleFunc("GET /api/tasks/{id}/cost", s.taskCost)
+	mux.HandleFunc("PUT /api/tasks/{id}/budget", s.putTaskBudget)
+	mux.HandleFunc("GET /api/tasks/{id}/test-accounts", s.listTestAccounts)
+	mux.HandleFunc("POST /api/tasks/{id}/test-accounts", s.addTestAccount)
+	mux.HandleFunc("DELETE /api/tasks/{id}/test-accounts/{aid}", s.deleteTestAccount)
+	mux.HandleFunc("GET /api/llm/cost", s.llmCost)
+	mux.HandleFunc("PUT /api/llm/prices", s.putLLMPrices)
+	mux.HandleFunc("GET /api/metrics", s.metrics)
+	mux.HandleFunc("/api/mcp-server", s.mcpServer) // ARTEX 를 외부 AI 클라이언트가 읽는 MCP 서버
 	mux.HandleFunc("GET /api/scope-default", s.getScopeDefault)
 	mux.HandleFunc("PUT /api/scope-default", s.putScopeDefault)
 	mux.HandleFunc("GET /api/tasks/{id}/goals", s.listGoals)                       // 目标管理:列出本任务全部目标
@@ -984,6 +995,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/report", s.getReport)
 	mux.HandleFunc("GET /api/chat/mentions", s.searchChatMentions)
 	mux.HandleFunc("POST /api/chat", s.chat)
+	mux.HandleFunc("GET /api/speech", s.speechStatus)
+	mux.HandleFunc("POST /api/speech/model", s.speechDownload)
+	mux.HandleFunc("POST /api/speech/transcribe", s.speechTranscribe)
 	mux.HandleFunc("POST /api/chat/upload", s.chatUpload) // 方式1 文件上传:落到会话/任务工作目录 uploads/
 	mux.HandleFunc("GET /api/tasks/{id}/chat/status", s.taskChatStatus)
 	mux.HandleFunc("POST /api/tasks/{id}/chat/stop", s.stopChat)
@@ -3986,7 +4000,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 			taskDir := filepath.Join(s.m.dir, "tasks", t.ID)
 			agentMsg := composeAgentMessage(agentMessage, req.Attachments, taskDir)
 			s.engine.BeginLLMCall(t.ID)
-			_, err := ma.Chat(ctx, maTaskID, mainSeg, s.m.Assets(), t.Store, t.Goal, agentMsg, emit, t.Notify, resume, t.NotifyGoal, t.NotifyHint)
+			_, err := ma.Chat(intercept.WithTaskContext(ctx, t.ID, "mainagent", emit), maTaskID, mainSeg, s.m.Assets(), t.Store, t.Goal, agentMsg, t.toolHooks(), emit, t.Notify, resume, t.NotifyGoal, t.NotifyHint)
 			s.engine.EndLLMCall(t.ID)
 			if err != nil && ctx.Err() == nil {
 				s.engine.emitActivity(t, db.Activity{Worker: "mainagent", Kind: "text", IsError: true, Summary: transcriptErrorSummary("메인 에이전트", err.Error()), MainSeg: segPtr})

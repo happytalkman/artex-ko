@@ -220,6 +220,18 @@ type GoalDTO struct {
 	State     string `json:"state"`
 	Origin    string `json:"origin,omitempty"`
 	TS        string `json:"ts"`
+	// Set only on a met goal, by goalDTOs. Basis is one of db.GoalBasis*.
+	Basis    string           `json:"basis,omitempty"`
+	Reason   string           `json:"reason,omitempty"`
+	Evidence *GoalEvidenceDTO `json:"evidence,omitempty"`
+}
+
+// GoalEvidenceDTO is the fact or finding a goal was closed on.
+type GoalEvidenceDTO struct {
+	NodeID    string `json:"node_id"`
+	Kind      string `json:"kind"`
+	Summary   string `json:"summary"`
+	FindingID string `json:"finding_id,omitempty"`
 }
 
 func goalDTO(n *db.Node) GoalDTO {
@@ -238,10 +250,23 @@ func goalDTO(n *db.Node) GoalDTO {
 	}
 }
 
-func goalDTOs(in []*db.Node) []GoalDTO {
+func goalDTOs(in []*db.Node, reviews []db.GoalReview) []GoalDTO {
+	byID := make(map[int64]db.GoalReview, len(reviews))
+	for _, r := range reviews {
+		byID[r.GoalID] = r
+	}
 	out := make([]GoalDTO, 0, len(in))
 	for _, n := range in {
-		out = append(out, goalDTO(n))
+		d := goalDTO(n)
+		r := byID[n.ID]
+		d.Basis, d.Reason = r.Basis(), r.Proof.Reason
+		if r.EvidenceID > 0 {
+			d.Evidence = &GoalEvidenceDTO{NodeID: i64s(r.EvidenceID), Kind: r.EvidenceKind, Summary: r.EvidenceSummary}
+			if r.FindingID > 0 {
+				d.Evidence.FindingID = i64s(r.FindingID)
+			}
+		}
+		out = append(out, d)
 	}
 	return out
 }
