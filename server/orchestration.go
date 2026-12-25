@@ -504,8 +504,9 @@ func (s *Server) seedOrchestrationTools() {
 	s.upgradeReporterTriggerMessage() // 老库补迁移:让 reporter 回传 evidence_version(一次性)
 	s.seedFindingTrafficTools()       // 增加可选证据参数及只读证据工具，保留用户配置
 	s.seedFindingWorkflowTools()
-	s.seedFindingDedupTool() // report_finding 增加 allow_duplicate 可选参数，保留用户配置
-	s.seedGoalOutcomeTool()  // prove_goal 增加 outcome 可选参数，保留用户配置
+	s.seedFindingDedupTool()      // report_finding 增加 allow_duplicate 可选参数，保留用户配置
+	s.seedGoalOutcomeTool()       // prove_goal 增加 outcome 可选参数，保留用户配置
+	s.seedDiscoverEndpointsTool() // 旧库补绑 discover_endpoints，保留用户解绑结果
 	// 注：pentest 的默认工具绑定无需迁移——BuiltinToolSeeds 在全新初始化时就把
 	// list_assets/insert_assets/report_finding/list_findings/list_companies 连同
 	// pentest 一起 seed 好了（项目尚无旧库，不做迁移）。
@@ -789,6 +790,22 @@ func (s *Server) seedReporterAgent() {
 		log.Printf("[reporter] 创建触发器失败: %v", err)
 	}
 	log.Printf(logT("[reporter] 「%s」 agent + finding 트리거 사전 구성"), reporterAgentName)
+}
+
+// seedDiscoverEndpointsTool adds discover_endpoints to worker ONCE on existing
+// databases. A fresh database seeds it through BuiltinToolSeeds; older ones have a
+// first-insert-only tools row and would otherwise keep running without the new tool.
+// The one-shot flag also preserves a user's later unbind.
+func (s *Server) seedDiscoverEndpointsTool() {
+	const flag = "worker_discover_endpoints_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	if err := s.m.pg.AddAgentToToolBinding("worker", []string{"discover_endpoints"}); err != nil {
+		log.Printf("[tools] worker discover_endpoints 默认绑定失败: %v", err)
+		return
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
 }
 
 // seedAutoReportFindingBinding adds "auto" to report_finding's binding ONCE so

@@ -31,6 +31,7 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 ### API discovery
 
 - **Real API paths are read from the site's own JavaScript.** With the new `discover_endpoints` tool, a worker reads a page and the scripts on the same host and lists the methods and paths the code calls, plus its client-side routes. Before, scripts could not be read and agents guessed common paths such as `/api/v1/users`. The paths themselves are not requested, and only those with a known method are saved as assets. Scripts loaded on demand can be missed.
+- **Databases started by earlier versions also expose the new tool to workers.** The tool catalog preserves user edits after first insertion, so an existing DB did not receive the new default binding. Startup now backfills the worker binding once, and a later operator unbind is never overridden.
 
 ### Finding verification
 

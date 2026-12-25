@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -169,7 +170,33 @@ func TestGoalReviewLegacyAndEdit(t *testing.T) {
 	}
 }
 
-// An older database gains prove_goal's outcome parameter and keeps user edits.
+// An older database gains discover_endpoints' worker binding once, while a later
+// operator unbind survives because the flag stays true.
+func TestSeedDiscoverEndpointsTool(t *testing.T) {
+	e := newParityEnv(t)
+	// Simulate a database that predates the tool: the row exists, but the flag does
+	// not, so the migration has not run yet.
+	e.s.seedDiscoverEndpointsTool()
+	var agents []string
+	if err := e.s.m.pg.QueryRow(`SELECT agents FROM tools WHERE key='discover_endpoints'`).Scan(&agents); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(agents, "worker") {
+		t.Errorf("worker binding missing: %v", agents)
+	}
+	// An operator's later unbind must survive the next startup.
+	if err := e.s.m.pg.RemoveAgentFromTool("worker", "discover_endpoints"); err != nil {
+		t.Fatal(err)
+	}
+	e.s.seedDiscoverEndpointsTool()
+	if err := e.s.m.pg.QueryRow(`SELECT agents FROM tools WHERE key='discover_endpoints'`).Scan(&agents); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(agents, "worker") {
+		t.Errorf("an operator unbind was overridden: %v", agents)
+	}
+}
+
 func TestSeedGoalOutcomeTool(t *testing.T) {
 	e := newParityEnv(t)
 	pg := e.s.m.pg
