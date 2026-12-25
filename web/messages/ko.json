@@ -422,6 +422,14 @@
       "met": "달성",
       "open": "진행 중"
     },
+    "goalBasis": {
+      "fact": "달성",
+      "not_found": "발견 없음",
+      "refuted": "근거 오탐",
+      "unsupported": "근거 부족",
+      "unverified": "달성 · 미검증",
+      "verified": "달성 · 검증됨"
+    },
     "intent": {
       "blocked": "실행 오류",
       "deleted": "삭제됨",
@@ -775,7 +783,11 @@
         "hint": "(최종 검증 가능한 목표, 총 {count}개 · 추가·수정 시 플래너에 알리고 작업을 재개합니다)",
         "addPlaceholder": "목표 추가, 예: 『관리자 계정의 권한 우회 접근 확보』",
         "vulnPlaceholder": "취약점 유형(선택)",
-        "empty": "목표가 없습니다. 추가하면 플래너가 이를 바탕으로 탐색 의도를 배정하고 달성 여부를 판정합니다."
+        "empty": "목표가 없습니다. 추가하면 플래너가 이를 바탕으로 탐색 의도를 배정하고 달성 여부를 판정합니다.",
+        "evidenceFinding": "취약점 #{id}",
+        "evidenceFact": "확인한 사실",
+        "reason": "판정 이유: {reason}",
+        "unsupportedHint": "등록된 취약점 없이 달성으로 처리된 목표입니다. 결과를 직접 확인하세요."
       },
       "constraints": {
         "title": "동작 제약",

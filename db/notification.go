@@ -504,6 +504,9 @@ FROM findings WHERE id=$1 FOR UPDATE`, id).
 	if _, err := tx.ExecContext(ctx, `UPDATE findings SET status=$2 WHERE id=$1`, id, status); err != nil {
 		return from, true, false, false, err
 	}
+	if _, err := reopenRefutedGoalsTx(ctx, tx, id); err != nil {
+		return from, true, false, false, err
+	}
 	var assets []int64
 	_ = json.Unmarshal(assetIDs, &assets)
 	notified = RecordNotificationEventTx(ctx, tx, notify.EventFindingStatusChanged, id, notify.Snapshot{

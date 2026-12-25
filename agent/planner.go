@@ -10,6 +10,7 @@ import (
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/agentcore"
+	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
@@ -147,6 +148,10 @@ func renderPlannerTodos(items []actool.Todo) string {
 	return b.String()
 }
 
+// TriggerStalled marks a round that repeats one which left the task with open
+// goals and no intent to run.
+const TriggerStalled = "stalled"
+
 // TriggerEvent describes what concretely caused this planning round to fire, so
 // the planner looks first at the actual change instead of re-scanning the whole
 // overview. Kind:
@@ -202,6 +207,8 @@ func renderTriggers(ts *db.ExplorationStore, evs []TriggerEvent) string {
 			b.WriteString(fmt.Sprintf("\n- 连续监控按计划（cron：%s）重新启动了本任务 —— 已达成的目标已重新打开，请复查目标资产是否出现新的攻击面或回归漏洞；已登记的漏洞不要重复上报，优先关注变化。", ev.Detail))
 		case "finding":
 			b.WriteString(fmt.Sprintf("\n- 意图 #%d（%s）的 worker 报告了一个 finding：%s", ev.IntentID, intentSummary(ts, ev.IntentID), ev.Detail))
+		case TriggerStalled:
+			b.WriteString("\n- ⚠️ 上一轮规划结束时**没有写入任何意图**，而目标仍未达成、也没有任何 open/running 意图：任务已停摆，没有 worker 在工作。只在文字里说“需要创建意图”不会产生任何效果，**必须实际调用 add_intent 工具**。本轮请先调用 add_intent 写入具体、可执行的方向，不要再重复查询资产或自己去探测目标；信息不足时，第一个意图就派 worker 去摸清目标的真实接口。若某目标确已测尽且没有发现，按 prove_goal 的说明以 not_found 结案。")
 		case "cancelled":
 			// 意图内容优先用删除时捕获的 Summary（真删除后节点已不存在，intentSummary 查不到）。
 			sm := ev.Summary
@@ -358,7 +365,10 @@ func plannerSystem(goal, dataDir, workDir string) string {
 // and/or finding(s) reported (may be several — the engine debounces a burst; empty
 // for time/heartbeat wakes). They are spelled out at the top of the prompt so the
 // planner looks first at the actual change (which intent, its output/finding).
-func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts *db.ExplorationStore, goal string, triggers []TriggerEvent, emit func(db.Activity)) (met bool, reason string, err error) {
+// Plan runs one planning round. hooks is the task's guard: the planner holds Bash
+// and WebFetch too, so its calls pass the same scope and intercept checks as a
+// worker's.
+func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts *db.ExplorationStore, goal string, triggers []TriggerEvent, hooks harness.HookRunner, emit func(db.Activity)) (met bool, reason string, err error) {
 	// cold-digest §2.3/§7: advance this task's planner-round counter, maintain the
 	// cold_since_round stamps, and (if a threshold is hit) kick off background
 	// compaction. Synchronous part is cheap (a few queries); the LLM compaction
@@ -446,6 +456,9 @@ func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts 
 		Settlement:   settle,
 		NonStreaming: p.nonStreaming(), // 该 profile 选非流式时走 Provider.Complete
 		MaxTokens:    p.maxTokens(),    // 0 = 不发上限,由服务端默认值决定
+	}
+	if hooks != nil {
+		opts.Hooks = hooks
 	}
 	if p.tx != nil { // persist raw LLM conversation; one accumulating file per task's planner
 		opts.Transcript = p.tx

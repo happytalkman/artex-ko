@@ -422,6 +422,14 @@
       "met": "Cumplido",
       "open": "En curso"
     },
+    "goalBasis": {
+      "fact": "Cumplido",
+      "not_found": "Sin hallazgos",
+      "refuted": "Evidencia refutada",
+      "unsupported": "Evidencia insuficiente",
+      "unverified": "Cumplido · sin verificar",
+      "verified": "Cumplido · verificado"
+    },
     "intent": {
       "blocked": "Error de ejecución",
       "deleted": "Eliminado",
@@ -775,7 +783,11 @@
         "hint": "(Objetivos verificables finales, {count} en total · añadir o editar notifica al planner y reanuda la tarea)",
         "addPlaceholder": "Añadir un objetivo, p. ej. «Obtener acceso con elusión de privilegios a una cuenta de administrador»",
         "vulnPlaceholder": "Tipo de hallazgo (opcional)",
-        "empty": "No hay objetivos. Al añadirlos, el planner los usa para asignar intenciones de exploración y determinar si se cumplen."
+        "empty": "No hay objetivos. Al añadirlos, el planner los usa para asignar intenciones de exploración y determinar si se cumplen.",
+        "evidenceFinding": "Hallazgo #{id}",
+        "evidenceFact": "Hecho observado",
+        "reason": "Motivo: {reason}",
+        "unsupportedHint": "Este objetivo se marcó como cumplido sin un hallazgo registrado. Compruebe el resultado."
       },
       "constraints": {
         "title": "Restricciones de acción",

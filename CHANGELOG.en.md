@@ -20,13 +20,29 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 - **Added voice input to the chat.** Press the microphone button and speak; the text lands in the message box. It is never sent automatically, so host names and addresses can be checked first. Korean, English, Chinese and Spanish are recognised, following the display language.
 - **Speech is processed only on the computer running ARTEX.** It needs `whisper-cli` from whisper.cpp (`brew install whisper-cpp`) and downloads a 575 MB model once. Recordings are deleted after transcription.
 
+### Repeating a stalled plan
+
+- **A plan that leaves nothing to do is made again at once.** When the planner only wrote that new intents were needed and stopped, the task used to sit idle until the next scheduled check, ten minutes or more. The planner is now told what was missing and tries again up to twice. If that fails too, the task's activity log says so and the task waits for the scheduled check.
+
+### What a stopped worker had tried
+
+- **A stopped worker leaves behind what it had already tried.** When the planner stopped a worker, only the reason and token counts remained, and the next worker sent the same requests again. The response codes of the pages it fetched and the gist of its latest commands are now saved as a fact. That fact cannot be used to close a goal, neither as met nor as "Nothing found".
+
+### API discovery
+
+- **Real API paths are read from the site's own JavaScript.** With the new `discover_endpoints` tool, a worker reads a page and the scripts on the same host and lists the methods and paths the code calls, plus its client-side routes. Before, scripts could not be read and agents guessed common paths such as `/api/v1/users`. The paths themselves are not requested, and only those with a known method are saved as assets. Scripts loaded on demand can be missed.
+
 ### Finding verification
 
+- **A goal to find a vulnerability is met only by a recorded finding.** Before, a fact such as "the login page has a form" could close it. Findings judged false positives and facts that are only inferred are refused too. When testing is complete and nothing was there, the goal is recorded separately as "Nothing found".
+- **A goal reopens when the finding behind it is judged a false positive,** by the verifier agent or by a person. A task that has already finished is not restarted automatically.
+- **Each goal shows the evidence and the reason it was closed on,** in the task overview and in Markdown, HTML and PDF reports. Goals that an earlier version closed without a finding are marked "Weak evidence".
 - **Verification results are shown in the UI.** The finding list and detail pages show the verification agent's verdict (verified, unverified, refuted) and its rationale, and the list can be filtered by it.
 - **The remediation board and CI gate use the verdict.** A verified finding counts as confirmed and a refuted one is ranked lower. Confirmation by a person or a reproducing retest outweighs a refutation.
 
 ### Security
 
+- **Every agent of a task now passes the scope check.** Before, the authorized scope, exclusions, allowed hours and intercept rules applied to workers only. The planner and the main agent of the task chat could run `Bash` and `WebFetch` unchecked. Calls that need approval now wait for it in those two agents as well.
 - **Added allowed hours to task scope.** Set a period, weekdays and daily hours; while scope enforcement is on, targets can be reached only then. New tool calls are blocked outside the window, but a command that is already running is not interrupted.
 - **Added a scope check.** The task page shows whether targets or a command would be allowed, out of scope or excluded, without running anything.
 - **Tool names in a different case are still checked.** Calls to `bash` instead of `Bash` are now accepted, and the scope check, intercept rules and audit log treat them as the same tool.

@@ -652,6 +652,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		t.interactiveShell(),
 		// 测试账号：仅 worker 能取密码与一次性验证码；planner/main 只看得到账号清单。
 		t.listTestAccounts(), t.getTestAccount(),
+		// discover_endpoints：从前端 JS 提取真实接口路径。守卫按 WebFetch 检查其 url。
+		t.discoverEndpoints(),
 		// asset management (handlers guard nil store internally)。
 		// add_company_scope 不给 worker：定义企业资产范围属规划/主控/Auto 的职责，worker 只执行探索。
 		t.insertAssets(), t.listAssets(),

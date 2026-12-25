@@ -669,7 +669,9 @@ func (e *Engine) Broadcaster() *Broadcaster { return e.bc }
 // 건드리지 않는다. 포맷 인자(%d)는 원형 보존. [[G132]]
 const (
 	goallessTaskDoneSummary = "모든 목표를 달성했고 직접 투입한 의도의 실행도 끝나, 작업을 종료합니다"
-	plannerRoundSummaryFmt  = "%d차 계획 수립"
+	// %d = 연속으로 의도를 만들지 못한 계획 횟수, %d = 다음 정기 점검까지의 분
+	planStalledSummaryFmt  = "계획을 %d번 연속 세웠지만 실행할 의도가 만들어지지 않았습니다. %d분 뒤 다시 시도합니다. 계속 반복되면 LLM 모델을 바꾸거나 메인 에이전트에게 방향을 지시해 주세요"
+	plannerRoundSummaryFmt = "%d차 계획 수립"
 )
 
 func (e *Engine) emitActivity(t *Task, r db.Activity) db.Activity {
@@ -840,6 +842,9 @@ func (e *Engine) plannerLoop(ctx context.Context, t *Task) {
 	heartbeat := time.NewTimer(interval)
 	defer heartbeat.Stop()
 
+	// stalled counts the rounds in a row that left the task with nothing to run.
+	stalled := 0
+
 	// runRound 跑一轮规划(含 debounce 合并 + 各 guard)。src 仅用于日志区分触发来源。
 	runRound := func(src string) {
 		// debounce: coalesce a burst of changes into one planning round
@@ -912,7 +917,7 @@ func (e *Engine) plannerLoop(ctx context.Context, t *Task) {
 		triggers := t.drainTriggers()
 		taskIDInt, _ := strconv.ParseInt(t.ID, 10, 64)
 		e.BeginLLMCall(t.ID)
-		met, reason, err := planner.Plan(ectx, taskIDInt, e.m.assets, t.Store, t.Goal, triggers, emit)
+		met, reason, err := planner.Plan(intercept.WithTaskContext(ectx, t.ID, "planner", emit), taskIDInt, e.m.assets, t.Store, t.Goal, triggers, t.toolHooks(), emit)
 		e.EndLLMCall(t.ID)
 		switch {
 		case err != nil && ectx.Err() == nil:
@@ -929,6 +934,9 @@ func (e *Engine) plannerLoop(ctx context.Context, t *Task) {
 			e.cancelExec(t.ID, agent.AbortGoalMet)
 		default:
 			log.Printf("[planner] task %s 规划完成", t.ID)
+			if ectx.Err() == nil {
+				stalled = e.retryStalledPlan(t, stalled, triggers, interval)
+			}
 		}
 		e.touch(t.ID)
 	}
@@ -946,6 +954,45 @@ func (e *Engine) plannerLoop(ctx context.Context, t *Task) {
 		// 每次唤醒(边沿或心跳)后重臂心跳:任意规划触发都重算这段静置计时。
 		resetPlannerTimer(heartbeat, interval)
 	}
+}
+
+// maxStalledPlanRetries is how many times in a row a planning round that left
+// nothing to run is repeated at once. After that the heartbeat takes over, so a
+// model that never plans does not spend tokens in a tight loop.
+const maxStalledPlanRetries = 2
+
+// retryStalledPlan handles a finished round. A model may write that new intents
+// are needed and stop without creating any; with goals open and no intent open or
+// running, nothing would then wake the task until the heartbeat, ten minutes or
+// more away. Such a round is repeated right away and told what was missing.
+// It takes the number of stalled rounds so far and returns the new one.
+func (e *Engine) retryStalledPlan(t *Task, stalled int, triggers []agent.TriggerEvent, heartbeat time.Duration) int {
+	open, err := t.Store.HasOpenGoal()
+	if err != nil || !open {
+		return 0
+	}
+	if active, err := t.Store.HasActiveIntent(); err != nil || active {
+		return 0
+	}
+	if t.hasTriggers() {
+		return 0 // something happened during the round and already wakes the planner
+	}
+	for _, ev := range triggers {
+		if ev.Kind != agent.TriggerStalled {
+			stalled = 0 // a round with news is a fresh start, not one more repeat
+		}
+	}
+	stalled++
+	if stalled <= maxStalledPlanRetries {
+		log.Printf("[planner] task %s 本轮未产出意图,立即重试(%d/%d)", t.ID, stalled, maxStalledPlanRetries)
+		t.notifyStalled()
+		return stalled
+	}
+	if stalled == maxStalledPlanRetries+1 { // say it once, not on every heartbeat
+		e.emitActivity(t, db.Activity{Worker: "system", Kind: "text", IsError: true,
+			Summary: fmt.Sprintf(planStalledSummaryFmt, stalled, int(heartbeat.Minutes()))})
+	}
+	return stalled
 }
 
 func (e *Engine) workerLoop(ctx context.Context, t *Task, name string) {
@@ -1152,8 +1199,12 @@ func (e *Engine) runIntent(ctx context.Context, t *Task, name string, worker *ag
 		e.touch(t.ID)
 		return true
 	}
-	// killed by the planner: mark stopped (don't write back results, don't auto-reclaim).
+	// killed by the planner: mark stopped (don't auto-reclaim). If it had written
+	// nothing back, keep what it tried so that the next worker does not repeat it.
 	if killed {
+		if wrote.Facts+wrote.Findings == 0 {
+			recordKilledWork(t, intent.ID)
+		}
 		if err := transitionIntentState(t.Store, intent.ID, "running", "stopped"); err != nil {
 			log.Printf("[worker %s] task %s 意图 #%d planner 停止落库失败: %v", name, t.ID, intent.ID, err)
 		}

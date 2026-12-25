@@ -756,17 +756,29 @@ func (d *DB) RecordFindingVerification(id int64, status, rationale string) (int6
 // RecordFindingVerification (ExplorationStore) scopes the adjudication to a
 // finding that belongs to THIS exploration's task, so the verifier agent of one
 // task can never overwrite another task's finding. Returns rows affected
-// (0 when no such finding in this task, including a bad/foreign id).
-func (s *ExplorationStore) RecordFindingVerification(findingID int64, status, rationale string) (int64, error) {
+// (0 when no such finding in this task, including a bad/foreign id) and how many
+// goals were reopened because a false_positive verdict took their proof away.
+func (s *ExplorationStore) RecordFindingVerification(findingID int64, status, rationale string) (n, reopened int64, err error) {
 	if !ValidVerificationStatus(status) {
-		return 0, fmt.Errorf("invalid verification status: %q (want unverified|verified|false_positive)", status)
+		return 0, 0, fmt.Errorf("invalid verification status: %q (want unverified|verified|false_positive)", status)
 	}
-	res, err := s.db.Exec(`UPDATE findings SET verification_status=$1, verification_rationale=$2, verified_at=now()
+	tx, err := s.db.Begin()
+	if err != nil {
+		return 0, 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`UPDATE findings SET verification_status=$1, verification_rationale=$2, verified_at=now()
 WHERE id=$3 AND task_id IN (SELECT id FROM tasks WHERE exploration_id=$4)`, status, rationale, findingID, s.expID)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return res.RowsAffected()
+	if n, err = res.RowsAffected(); err != nil || n == 0 {
+		return 0, 0, err
+	}
+	if reopened, err = reopenRefutedGoalsTx(context.Background(), tx, findingID); err != nil {
+		return 0, 0, err
+	}
+	return n, reopened, tx.Commit()
 }
 
 // SetFindingReportByNodeID sets the Markdown report on the standalone finding row

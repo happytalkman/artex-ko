@@ -422,6 +422,14 @@
       "met": "Met",
       "open": "In progress"
     },
+    "goalBasis": {
+      "fact": "Met",
+      "not_found": "Nothing found",
+      "refuted": "Evidence refuted",
+      "unsupported": "Weak evidence",
+      "unverified": "Met · unverified",
+      "verified": "Met · verified"
+    },
     "intent": {
       "blocked": "Execution error",
       "deleted": "Deleted",
@@ -775,7 +783,11 @@
         "hint": "(Final verifiable goals, {count} total · adding or editing notifies the planner and resumes the task)",
         "addPlaceholder": "Add a goal, e.g. “Gain privilege-bypass access to an admin account”",
         "vulnPlaceholder": "Finding type (optional)",
-        "empty": "No goals. Once added, the planner uses them to assign exploration intents and judge whether they're met."
+        "empty": "No goals. Once added, the planner uses them to assign exploration intents and judge whether they're met.",
+        "evidenceFinding": "Finding #{id}",
+        "evidenceFact": "Observed fact",
+        "reason": "Why: {reason}",
+        "unsupportedHint": "This goal was marked met without a recorded finding. Check the result yourself."
       },
       "constraints": {
         "title": "Action constraints",

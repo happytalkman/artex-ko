@@ -505,6 +505,7 @@ func (s *Server) seedOrchestrationTools() {
 	s.seedFindingTrafficTools()       // 增加可选证据参数及只读证据工具，保留用户配置
 	s.seedFindingWorkflowTools()
 	s.seedFindingDedupTool() // report_finding 增加 allow_duplicate 可选参数，保留用户配置
+	s.seedGoalOutcomeTool()  // prove_goal 增加 outcome 可选参数，保留用户配置
 	// 注：pentest 的默认工具绑定无需迁移——BuiltinToolSeeds 在全新初始化时就把
 	// list_assets/insert_assets/report_finding/list_findings/list_companies 连同
 	// pentest 一起 seed 好了（项目尚无旧库，不做迁移）。

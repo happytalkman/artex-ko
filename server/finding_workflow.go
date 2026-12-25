@@ -143,31 +143,42 @@ func objectProperty(parent map[string]any, key string) map[string]any {
 // bindings and the enabled flag alone. The one-time flag also leaves a later
 // manual removal of the property alone.
 func (s *Server) seedFindingDedupTool() {
-	const flag = "finding_dedup_tool_v1"
+	s.seedToolProperty("finding_dedup_tool_v1", "report_finding", "allow_duplicate")
+}
+
+// seedGoalOutcomeTool does the same for prove_goal's outcome parameter; without
+// it the model could not record that a vulnerability was tested for and not found.
+func (s *Server) seedGoalOutcomeTool() {
+	s.seedToolProperty("goal_outcome_tool_v1", "prove_goal", "outcome")
+}
+
+// seedToolProperty copies one input property of a builtin tool from the code
+// default into its already-seeded row, once per flag.
+func (s *Server) seedToolProperty(flag, tool, name string) {
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
 	var schema map[string]any
 	for _, seed := range agent.BuiltinToolSeeds() {
-		if seed.Key == "report_finding" {
+		if seed.Key == tool {
 			schema = seed.Schema
 			break
 		}
 	}
-	property, ok := objectProperty(schema, "properties")["allow_duplicate"].(map[string]any)
+	property, ok := objectProperty(schema, "properties")[name].(map[string]any)
 	if !ok {
-		log.Printf("[evidence] report_finding schema has no allow_duplicate property")
+		log.Printf("[tools] %s schema has no %s property", tool, name)
 		return
 	}
 	raw, err := json.Marshal(property)
 	if err != nil {
-		log.Printf("[evidence] tool schema: %v", err)
+		log.Printf("[tools] tool schema: %v", err)
 		return
 	}
-	if _, err := s.m.pg.Exec(`UPDATE tools SET schema=jsonb_set(schema,ARRAY['properties','allow_duplicate'],$1::jsonb,true),updated_at=now()
-WHERE key='report_finding' AND system AND NOT(COALESCE(schema->'properties','{}'::jsonb) ? 'allow_duplicate')`, string(raw)); err != nil {
+	if _, err := s.m.pg.Exec(`UPDATE tools SET schema=jsonb_set(schema,ARRAY['properties',$3::text],$1::jsonb,true),updated_at=now()
+WHERE key=$2 AND system AND NOT(COALESCE(schema->'properties','{}'::jsonb) ? $3::text)`, string(raw), tool, name); err != nil {
 		// Leave the flag unset so the next startup retries.
-		log.Printf("[evidence] upgrade report_finding allow_duplicate: %v", err)
+		log.Printf("[tools] upgrade %s %s: %v", tool, name, err)
 		return
 	}
 	_ = s.m.pg.SetSetting(flag, "true")

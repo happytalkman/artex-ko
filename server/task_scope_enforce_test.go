@@ -112,6 +112,15 @@ func TestTaskScopeEnforceSwitchAndGuard(t *testing.T) {
 	if !blocked || !strings.Contains(message, "evil.example") {
 		t.Fatalf("blocked=%v message=%q, want a block naming evil.example", blocked, message)
 	}
+	// discover_endpoints requests its page as WebFetch does, so it is judged as one.
+	live, _ := m.Task(task.ID)
+	ctx := intercept.WithTaskContext(context.Background(), task.ID, "worker", nil)
+	for target, want := range map[string]bool{"https://elsewhere.example/": true, "https://app." + root + "/": false} {
+		input, _ := json.Marshal(map[string]string{"url": target})
+		if blocked, message, _ := live.toolHooks().PreToolUse(ctx, "discover_endpoints", input); blocked != want {
+			t.Errorf("discover_endpoints %s: blocked=%v (%s), want %v", target, blocked, message, want)
+		}
+	}
 	// The denial is on the task's intercept history for the operator to read.
 	history, err := m.pg.ListTaskIntercepts(task.ID)
 	if err != nil {

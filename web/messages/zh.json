@@ -422,6 +422,14 @@
       "met": "已达成",
       "open": "进行中"
     },
+    "goalBasis": {
+      "fact": "已达成",
+      "not_found": "未发现",
+      "refuted": "证据为误报",
+      "unsupported": "证据不足",
+      "unverified": "已达成 · 未验证",
+      "verified": "已达成 · 已验证"
+    },
     "intent": {
       "blocked": "执行出错",
       "deleted": "已删除",
@@ -775,7 +783,11 @@
         "hint": "（最终可核验的目标，共 {count} 条；新增/修改会通知规划者并复活任务）",
         "addPlaceholder": "新增目标，如『拿到管理员账号的越权访问』",
         "vulnPlaceholder": "漏洞类(可选)",
-        "empty": "暂无目标，添加后规划者会据此派发探索意图并判定达成。"
+        "empty": "暂无目标，添加后规划者会据此派发探索意图并判定达成。",
+        "evidenceFinding": "漏洞 #{id}",
+        "evidenceFact": "观察到的事实",
+        "reason": "判定理由：{reason}",
+        "unsupportedHint": "该目标在没有登记漏洞的情况下被标记为达成，请自行核实结果。"
       },
       "constraints": {
         "title": "操作约束",

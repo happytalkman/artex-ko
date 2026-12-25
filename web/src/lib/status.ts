@@ -95,6 +95,16 @@ const goal: Record<string, StatusMeta> = {
   abandoned: { tone: "slate" },
 };
 
+// What a met goal rests on; an unsupported one must not look like a success.
+const goalBasis: Record<string, StatusMeta> = {
+  verified: { tone: "green" },
+  unverified: { tone: "blue" },
+  fact: { tone: "green" },
+  not_found: { tone: "slate" },
+  refuted: { tone: "red" },
+  unsupported: { tone: "amber" },
+};
+
 const audit: Record<string, StatusMeta> = {
   allow: { tone: "green" },
   block: { tone: "red" },
@@ -124,6 +134,7 @@ const maps = {
   verification,
   engine,
   goal,
+  goalBasis,
   audit,
   node,
   delivery,

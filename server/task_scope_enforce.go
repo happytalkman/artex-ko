@@ -9,6 +9,7 @@ import (
 	"github.com/Autumn-27/artex/guard"
 	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/artex/roe"
+	"github.com/Autumn-27/norma/harness"
 )
 
 // scopeEnforceState is a task's scope-enforcement switch as the API reports it.
@@ -34,10 +35,19 @@ func (r taskScopeResolver) TaskScope(_ context.Context, taskID string) (roe.Poli
 	return r.assets.TaskScopePolicy(id)
 }
 
-// newTaskGuard builds the guard a task's workers run under: the intercept
+// newTaskGuard builds the guard a task's agents run under: the intercept
 // rules, plus the task's authorization scope resolved from the asset store.
 func newTaskGuard(ic *intercept.Interceptor, assets *db.AssetStore) *guard.Guard {
 	return guard.NewWithScope(ic, taskScopeResolver{assets: assets})
+}
+
+// toolHooks returns the guard every agent of the task runs its tools under:
+// workers, the planner, and the main agent. nil when the task has no guard.
+func (t *Task) toolHooks() harness.HookRunner {
+	if t.Guard == nil {
+		return nil
+	}
+	return t.Guard.Hooks()
 }
 
 // updateTaskScopeEnforce switches a task's authorization scope enforcement on
